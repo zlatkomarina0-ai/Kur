@@ -44,3 +44,36 @@ test("concurrent saves of identical external knowledge append only one record", 
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+test("database redacts credential fields and token-like strings before saving", async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), "kur-redaction-test-"));
+  try {
+    const script = `
+      import { saveRecord } from "./database/store.mjs";
+      await saveRecord({
+        type: "lesson",
+        api_key: "sensitive-field-value",
+        content: "Authorization: Bearer abc.DEF123 and key sk-1234567890abcdef",
+        nested: { refresh_token: "another-sensitive-value" }
+      });
+    `;
+    await execFileAsync(
+      process.execPath,
+      ["--input-type=module", "-e", script],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, KUR_DATA_DIR: dataDir },
+        maxBuffer: 1024 * 1024
+      }
+    );
+
+    const stored = await readFile(path.join(dataDir, "kur-records.jsonl"), "utf8");
+    assert.doesNotMatch(stored, /sensitive-field-value|another-sensitive-value|abc\.DEF123|sk-1234567890abcdef/);
+    assert.match(stored, /\[REDACTED\]/);
+    assert.match(stored, /Bearer \[REDACTED\]/);
+    assert.match(stored, /\[REDACTED_API_KEY\]/);
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
