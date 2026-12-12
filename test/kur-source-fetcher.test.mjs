@@ -36,15 +36,15 @@ test("fetcher records a bounded response with hash and unverified provenance", a
 test("fetcher rejects redirects, unsupported content types, and oversized bodies", async () => {
   await assert.rejects(() => fetchRegisteredSource(active, {
     allowedHosts: ["nodejs.org"], lookup: publicLookup,
-    requestPinned: async () => ({ status: 302, headers: { "content-type": "text/plain" }, bytes: Buffer.from("redirect") })
-  }), /redirects are not allowed/);
+    requestPinned: async () => ({ statusCode: 302, headers: { "content-type": "text/plain" }, body: Buffer.from("redirect") })
+  }), /HTTP 302/);
   await assert.rejects(() => fetchRegisteredSource(active, {
     allowedHosts: ["nodejs.org"], lookup: publicLookup,
-    requestPinned: async () => ({ status: 200, headers: { "content-type": "image/png" }, bytes: Buffer.from("no") })
+    requestPinned: async () => ({ statusCode: 200, headers: { "content-type": "image/png" }, body: Buffer.from("no") })
   }), /content type/);
   await assert.rejects(() => fetchRegisteredSource(active, {
     allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024,
-    requestPinned: async () => ({ status: 200, headers: { "content-type": "text/plain" }, bytes: Buffer.from("x".repeat(2048)) })
+    requestPinned: async () => ({ statusCode: 200, headers: { "content-type": "text/plain" }, body: Buffer.from("x".repeat(2048)) })
   }), /size limit/);
 });
 
@@ -84,7 +84,7 @@ test("fetcher rejects hostnames resolving to private addresses before requesting
     () => fetchRegisteredSource(active, {
       allowedHosts: ["nodejs.org"],
       lookup: async () => [{ address: "192.168.1.10", family: 4 }],
-      requestPinned: async () => { requested = true; return { status: 200, headers: {}, bytes: Buffer.from("no") }; }
+      requestPinned: async () => { requested = true; return { statusCode: 200, headers: {}, body: Buffer.from("no") }; }
     }),
     /non-public or invalid IP/
   );
