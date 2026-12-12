@@ -76,22 +76,6 @@ test("metadata extraction captures page titles and valid publication dates", () 
 });
 
 
-test("metadata extraction captures page titles and valid publication dates", () => {
-  const html = '<html><head><title>Fallback title</title><meta property="og:title" content="Match Report &amp; Results"><meta property="article:published_time" content="2026-12-10T12:30:00Z"></head><body></body></html>';
-  assert.deepEqual(extractDocumentMetadata(html, "text/html"), {
-    title: "Match Report & Results",
-    published: "2026-12-10T12:30:00.000Z"
-  });
-  assert.deepEqual(extractDocumentMetadata('<entry><title>Race Update</title><published>not-a-date</published></entry>', "application/atom+xml"), {
-    title: "Race Update",
-    published: ""
-  });
-  assert.deepEqual(extractDocumentMetadata('{"headline":"Final score","datePublished":"2026-12-10"}', "application/json"), {
-    title: "Final score",
-    published: "2026-12-10T00:00:00.000Z"
-  });
-});
-
 test("fetcher rejects IP literal hosts even when explicitly allowlisted", async () => {
   await assert.rejects(
     () => fetchRegisteredSource({ ...active, canonical_url: "https://127.0.0.1/feed" }, { allowedHosts: ["127.0.0.1"] }),
