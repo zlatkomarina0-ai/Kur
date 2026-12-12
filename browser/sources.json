@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "id": "mdn",
+      "name": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/",
+      "keywords": ["javascript", "browser", "web", "html", "css", "playwright"]
+    },
+    {
+      "id": "node",
+      "name": "Node.js Documentation",
+      "url": "https://nodejs.org/docs/latest/api/",
+      "keywords": ["node", "javascript", "server", "script", "runtime"]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "url": "https://github.com/",
+      "keywords": ["github", "repository", "code", "source", "project"]
+    }
+  ]
+}
