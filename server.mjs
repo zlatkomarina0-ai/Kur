@@ -2,6 +2,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { saveRecord, getDatabaseStatus } from "./database/store.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -32,6 +33,27 @@ function readBody(req) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/database/status") {
+    try { return json(res, 200, await getDatabaseStatus()); }
+    catch { return json(res, 500, { error: "Could not read database status" }); }
+  }
+  if (req.method === "POST" && url.pathname === "/api/records") {
+    let body;
+    try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "A JSON record object is required" });
+    try {
+      const result = await saveRecord({
+        type: "workflow",
+        source: "kur-api",
+        record: body
+      });
+      return json(res, 201, result);
+    } catch (error) {
+      if (error.code === "KUR_STORAGE_LIMIT") return json(res, 507, { error: error.message });
+      console.error("Database write failed:", error.message);
+      return json(res, 500, { error: "Could not save record" });
+    }
+  }
   if (req.method === "GET" && url.pathname === "/api/health") {
     return json(res, 200, { ok: true, configured: Boolean(API_KEY && MODEL), model: MODEL || "Provider not configured" });
   }
@@ -60,7 +82,22 @@ const server = http.createServer(async (req, res) => {
       }
       const reply = data?.choices?.[0]?.message?.content;
       if (typeof reply !== "string") return json(res, 502, { error: "Provider returned an unexpected response format" });
-      return json(res, 200, { reply, model: MODEL });
+      try {
+        await saveRecord({
+          type: "chat_exchange",
+          source: "provider-api",
+          model: MODEL,
+          user_message: message,
+          assistant_reply: reply
+        });
+      } catch (error) {
+        if (error.code === "KUR_STORAGE_LIMIT") {
+          return json(res, 507, { error: "Reply received, but the local database is full; the exchange was not saved." });
+        }
+        console.error("Automatic database save failed:", error.message);
+        return json(res, 500, { error: "Reply received, but automatic database save failed." });
+      }
+      return json(res, 200, { reply, model: MODEL, saved: true });
     } catch (error) {
       console.error("Provider connection error:", error.message);
       return json(res, 502, { error: "Could not reach the configured provider" });
