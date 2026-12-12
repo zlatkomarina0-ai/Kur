@@ -13,7 +13,8 @@ const active = {
 test("fetcher requires active status and a host on the allowlist", async () => {
   await assert.rejects(() => fetchRegisteredSource({ ...active, status: "approved" }), /Only active/);
   await assert.rejects(() => fetchRegisteredSource({ ...active, canonical_url: "https://example.org/feed" }), /allowlist/);
-  assert.equal(isSourceHostAllowed("blog.nodejs.org", ["nodejs.org"]), true);
+  assert.equal(isSourceHostAllowed("nodejs.org", ["nodejs.org"]), true);
+  assert.equal(isSourceHostAllowed("blog.nodejs.org", ["nodejs.org"]), false);
   assert.equal(isSourceHostAllowed("notnodejs.org", ["nodejs.org"]), false);
 });
 
