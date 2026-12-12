@@ -106,6 +106,10 @@ export class KurSourceRegistry {
     return { created: true, duplicate: false, entry };
   }
 
+  getById(id) {
+    return this.entries.find(entry => entry.id === id) || null;
+  }
+
   async setStatus(id, nextStatus) {
     if (!STATUSES.has(nextStatus)) throw new Error("Unsupported source status");
     const entry = this.entries.find(item => item.id === id);
