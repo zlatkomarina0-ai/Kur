@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "registry": {
+    "name": "Kur Source Registry",
+    "target_source_count": 100000,
+    "current_catalog_is_seed_list": true,
+    "unique_key": "canonical_url",
+    "statuses": [
+      "discovered",
+      "pending_review",
+      "approved",
+      "active",
+      "paused",
+      "rejected",
+      "failed"
+    ],
+    "required_fields": [
+      "id",
+      "name",
+      "canonical_url",
+      "category",
+      "access_type",
+      "status",
+      "discovered_at"
+    ],
+    "optional_fields": [
+      "description",
+      "language",
+      "country",
+      "publisher",
+      "feed_url",
+      "api_docs_url",
+      "auth_required",
+      "rate_limit_notes",
+      "last_checked_at",
+      "last_success_at",
+      "failure_count",
+      "trust_level",
+      "terms_url",
+      "notes"
+    ]
+  },
+  "discovery": {
+    "enabled_by_default": false,
+    "approval_required_before_fetch": true,
+    "permitted_protocols": [
+      "https:"
+    ],
+    "reject_private_network_targets": true,
+    "reject_redirects_to_unapproved_hosts": true,
+    "deduplicate_by": [
+      "canonical_url",
+      "normalized_host"
+    ],
+    "max_candidates_per_discovery_batch": 500,
+    "max_active_sources_per_worker": 25,
+    "max_response_bytes": 1048576,
+    "request_timeout_ms": 8000,
+    "obey_robots_and_publisher_terms": true,
+    "never_execute_retrieved_content": true
+  },
+  "ingestion": {
+    "default_status_for_new_content": "unverified",
+    "required_provenance": [
+      "source_url",
+      "retrieved_at"
+    ],
+    "keep_content_and_claims_separate": true,
+    "store_hash_for_duplicate_detection": true,
+    "require_review_or_independent_confirmation_before_trusted_status": true
+  },
+  "scaling": {
+    "partition_by": [
+      "category",
+      "normalized_host"
+    ],
+    "use_pagination_for_registry_api": true,
+    "use_queue_and_worker_pool_for_ingestion": true,
+    "use_per_host_rate_limits": true,
+    "use_backoff_and_circuit_breaker": true,
+    "keep_api_credentials_out_of_git": true
+  },
+  "notes": [
+    "100000 is the target registry capacity, not the current number of connected or verified sources.",
+    "A listed source is not automatically approved, fetched, or trusted.",
+    "API-backed sources may require separate credentials, subscriptions, and usage-limit checks.",
+    "Registry growth must not bypass source allowlists, publisher terms, or safety controls."
+  ]
+}
