@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
+import { appendFile, mkdir, open, readFile, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 
 const DATA_DIR = path.resolve(process.env.KUR_DATA_DIR || "./data");
@@ -75,12 +75,58 @@ async function saveRecordUnlocked(record) {
   return { saved: true, id: JSON.parse(row).id, bytes_written: bytes };
 }
 
+const LOCK_FILE = `${DB_FILE}.lock`;
+
+async function withDatabaseFileLock(operation) {
+  const startedAt = Date.now();
+  while (true) {
+    let handle;
+    try {
+      handle = await open(LOCK_FILE, "wx", 0o600);
+      try {
+        await handle.writeFile(JSON.stringify({ pid: process.pid, created_at: new Date().toISOString() }));
+      } finally {
+        await handle.close();
+      }
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      // Recover a lock left behind by a crashed process; normal writes should
+      // finish far before this threshold. Re-check after unlinking races.
+      try {
+        const lockStat = await stat(LOCK_FILE);
+        if (Date.now() - lockStat.mtimeMs > 120_000) {
+          await unlink(LOCK_FILE);
+          continue;
+        }
+      } catch (statError) {
+        if (statError.code === "ENOENT") continue;
+        throw statError;
+      }
+      if (Date.now() - startedAt > 20_000) {
+        const timeout = new Error("Timed out waiting for Kur database write lock");
+        timeout.code = "KUR_DATABASE_LOCK_TIMEOUT";
+        throw timeout;
+      }
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+
+  try {
+    return await operation();
+  } finally {
+    await unlink(LOCK_FILE).catch(error => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
+}
+
 let writeQueue = Promise.resolve();
 
 export async function saveRecord(record) {
-  // Serialize check-and-append so concurrent fetch requests in this process
-  // cannot both pass the content-hash duplicate check.
-  const pending = writeQueue.then(() => saveRecordUnlocked(record));
+  // The in-process queue reduces contention; the lock serializes check-and-
+  // append across separate Kur processes sharing the same data directory.
+  const pending = writeQueue.then(() => withDatabaseFileLock(() => saveRecordUnlocked(record)));
   writeQueue = pending.catch(() => {});
   return pending;
 }
