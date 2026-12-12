@@ -31,8 +31,6 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     assert.equal(record.content, "hello");
     assert.equal(record.title, "Node.js Blog");
     assert.equal(record.published, "");
-    assert.equal(record.title, "Node.js Blog");
-    assert.equal(record.published, "");
     assert.equal(record.raw_content, "<feed>hello</feed>");
     assert.equal(record.content_bytes, Buffer.byteLength(record.raw_content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
@@ -77,18 +75,26 @@ test("metadata extraction captures page titles and valid publication dates", () 
   });
 });
 
-test("source metadata extracts feed title and normalizes publication date", () => {
-  const atom = `<feed><title>Kur &amp; AI News</title><entry><published>2026-12-10T08:30:00Z</published></entry></feed>`;
-  assert.deepEqual(extractSourceMetadata(atom, "application/atom+xml", "Fallback"), {
-    title: "Kur & AI News",
-    published: "2026-12-10T08:30:00.000Z"
+
+test("metadata extraction captures page titles and valid publication dates", () => {
+  const html = '<html><head><title>Fallback title</title><meta property="og:title" content="Match Report &amp; Results"><meta property="article:published_time" content="2026-12-10T12:30:00Z"></head><body></body></html>';
+  assert.deepEqual(extractDocumentMetadata(html, "text/html"), {
+    title: "Match Report & Results",
+    published: "2026-12-10T12:30:00.000Z"
   });
-  assert.deepEqual(extractSourceMetadata('{"headline":"Match result","datePublished":"2026-12-11"}', "application/json", "Fallback"), {
-    title: "Match result",
-    published: "2026-12-11T00:00:00.000Z"
-  });
-  assert.deepEqual(extractSourceMetadata("<feed><title>Untitled</title></feed>", "application/xml", "Fallback"), {
-    title: "Untitled",
+  assert.deepEqual(extractDocumentMetadata('<entry><title>Race Update</title><published>not-a-date</published></entry>', "application/atom+xml"), {
+    title: "Race Update",
     published: ""
   });
+  assert.deepEqual(extractDocumentMetadata('{"headline":"Final score","datePublished":"2026-12-10"}', "application/json"), {
+    title: "Final score",
+    published: "2026-12-10T00:00:00.000Z"
+  });
+});
+
+test("fetcher rejects IP literal hosts even when explicitly allowlisted", async () => {
+  await assert.rejects(
+    () => fetchRegisteredSource({ ...active, canonical_url: "https://127.0.0.1/feed" }, { allowedHosts: ["127.0.0.1"] }),
+    /IP-literal/
+  );
 });
