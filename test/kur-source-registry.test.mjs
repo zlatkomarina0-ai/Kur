@@ -46,3 +46,26 @@ test("registry persists entries, deduplicates URLs, paginates, and enforces revi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("concurrent registry additions serialize and preserve unique canonical URLs", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "kur-registry-race-"));
+  try {
+    const registry = new KurSourceRegistry(path.join(dir, "registry.json"));
+    await registry.load();
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+      registry.add({
+        name: `Concurrent source ${i}`,
+        canonical_url: "https://example.org/news#section",
+        category: "ai_companies_models"
+      })
+    ));
+    assert.equal(results.filter(result => result.created).length, 1);
+    assert.equal(results.filter(result => result.duplicate).length, 9);
+    assert.equal(registry.list().total, 1);
+    const persisted = JSON.parse(await readFile(path.join(dir, "registry.json"), "utf8"));
+    assert.equal(persisted.entries.length, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
