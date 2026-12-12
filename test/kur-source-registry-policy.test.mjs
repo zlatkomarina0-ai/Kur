@@ -28,6 +28,5 @@ test("ingested knowledge keeps provenance and starts unverified", async () => {
   assert.equal(policy.ingestion.default_status_for_new_content, "unverified");
   assert.ok(policy.ingestion.required_provenance.includes("source_url"));
   assert.ok(policy.ingestion.required_provenance.includes("retrieved_at"));
-  assert.equal(policy.scaling.keep_api_credentials_out_of_git, undefined);
-  assert.equal(policy.scaling.keep_api_credentials_out_of_git, undefined);
+  assert.equal(policy.scaling.keep_api_credentials_out_of_git, true);
 });
