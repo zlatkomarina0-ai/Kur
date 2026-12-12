@@ -5,7 +5,8 @@
   "description": "Private AI workspace dashboard with a secure compatible-model API proxy",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "browser": "node browser/kur-browser.mjs"
   },
   "engines": {
     "node": ">=20"
