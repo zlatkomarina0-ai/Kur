@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { saveRecord, getDatabaseStatus } from "./database/store.mjs";
 import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
+import { KurTokenizer } from "./agent/kur-tokenizer.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -12,6 +13,12 @@ const API_KEY = process.env.OPENAI_API_KEY || "";
 const BASE_URL = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
 const MODEL = process.env.OPENAI_MODEL || "";
 const MAX_BODY = 64 * 1024;
+const dictionary = new KurTokenizer(process.env.KUR_DICTIONARY_PATH || "./data/kur-dictionary.json");
+let dictionaryReady;
+function getDictionary() {
+  if (!dictionaryReady) dictionaryReady = dictionary.load();
+  return dictionaryReady;
+}
 
 function json(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -35,6 +42,41 @@ function readBody(req) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/dictionary/status") {
+    try {
+      await getDictionary();
+      return json(res, 200, dictionary.stats());
+    } catch (error) {
+      return json(res, 500, { error: "Could not read dictionary status" });
+    }
+  }
+  if (req.method === "GET" && url.pathname === "/api/dictionary/search") {
+    try {
+      await getDictionary();
+      const prefix = url.searchParams.get("q") || "";
+      const limit = Number(url.searchParams.get("limit") || 20);
+      return json(res, 200, { query: prefix, results: dictionary.searchPrefix(prefix, limit) });
+    } catch (error) {
+      return json(res, 500, { error: "Dictionary search failed" });
+    }
+  }
+  if (req.method === "POST" && url.pathname === "/api/dictionary/learn") {
+    let body;
+    try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "A JSON object is required" });
+    if (typeof body.word !== "string" || !body.word.trim()) return json(res, 400, { error: "word is required" });
+    if (body.word.length > 500) return json(res, 413, { error: "word is too long" });
+    try {
+      await getDictionary();
+      const entry = await dictionary.learn(body.word, {
+        language: typeof body.language === "string" ? body.language.slice(0, 30) : "und",
+        note: typeof body.note === "string" ? body.note.slice(0, 500) : ""
+      });
+      return json(res, 201, { saved: true, entry, stats: dictionary.stats() });
+    } catch (error) {
+      return json(res, 400, { error: error.message || "Could not learn word" });
+    }
+  }
   if (req.method === "GET" && url.pathname === "/api/database/status") {
     try { return json(res, 200, await getDatabaseStatus()); }
     catch { return json(res, 500, { error: "Could not read database status" }); }
