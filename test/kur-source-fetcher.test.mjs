@@ -45,11 +45,11 @@ test("fetcher rejects redirects, unsupported content types, and oversized declar
   const oldFetch = globalThis.fetch;
   try {
     globalThis.fetch = async () => new Response("no", { status: 200, headers: { "content-type": "image/png" } });
-    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"] }), /content type/);
+    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup }), /content type/);
     globalThis.fetch = async () => new Response("large", { status: 200, headers: { "content-type": "text/plain", "content-length": "9000" } });
     await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024 }), /size limit/);
     globalThis.fetch = async () => new Response("x".repeat(2048), { status: 200, headers: { "content-type": "text/plain" } });
-    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], maxBytes: 1024 }), /size limit/);
+    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024 }), /size limit/);
   } finally {
     globalThis.fetch = oldFetch;
   }
