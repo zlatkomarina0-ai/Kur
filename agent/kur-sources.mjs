@@ -36,7 +36,7 @@ function tag(block, name) {
   return match ? decodeXml(match[1]) : "";
 }
 
-function parseFeed(xml, feedUrl) {
+export function parseFeed(xml, feedUrl) {
   const blocks = xml.match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi) || [];
   return blocks.slice(0, MAX_ITEMS).map(block => {
     const title = tag(block, "title");
