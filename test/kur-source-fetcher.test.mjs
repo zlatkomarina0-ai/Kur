@@ -29,7 +29,7 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     assert.equal(record.verification_status, "unverified");
     assert.equal(record.content, "hello");
     assert.equal(record.raw_content, "<feed>hello</feed>");
-    assert.equal(record.content_bytes, Buffer.byteLength(record.content));
+    assert.equal(record.content_bytes, Buffer.byteLength(record.raw_content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
   } finally {
     globalThis.fetch = oldFetch;
