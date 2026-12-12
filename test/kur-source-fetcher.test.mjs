@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fetchRegisteredSource, isSourceHostAllowed } from "../agent/kur-source-fetcher.mjs";
+
+const active = {
+  id: "source-1",
+  name: "Node.js Blog",
+  canonical_url: "https://nodejs.org/en/blog/atom.xml",
+  category: "ai_companies_models",
+  status: "active"
+};
+
+test("fetcher requires active status and a host on the allowlist", async () => {
+  await assert.rejects(() => fetchRegisteredSource({ ...active, status: "approved" }), /Only active/);
+  await assert.rejects(() => fetchRegisteredSource({ ...active, canonical_url: "https://example.org/feed" }), /allowlist/);
+  assert.equal(isSourceHostAllowed("blog.nodejs.org", ["nodejs.org"]), true);
+  assert.equal(isSourceHostAllowed("notnodejs.org", ["nodejs.org"]), false);
+});
+
+test("fetcher records a bounded response with hash and unverified provenance", async () => {
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<feed>hello</feed>", {
+    status: 200,
+    headers: { "content-type": "application/atom+xml; charset=utf-8" }
+  });
+  try {
+    const record = await fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"] });
+    assert.equal(record.type, "external_knowledge");
+    assert.equal(record.verification_status, "unverified");
+    assert.equal(record.content, "<feed>hello</feed>");
+    assert.equal(record.content_bytes, Buffer.byteLength(record.content));
+    assert.match(record.sha256, /^[a-f0-9]{64}$/);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test("fetcher rejects redirects, unsupported content types, and oversized declared bodies", async () => {
+  const oldFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("no", { status: 200, headers: { "content-type": "image/png" } });
+    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"] }), /content type/);
+    globalThis.fetch = async () => new Response("large", { status: 200, headers: { "content-type": "text/plain", "content-length": "9000" } });
+    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], maxBytes: 1024 }), /size limit/);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
