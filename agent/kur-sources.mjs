@@ -109,6 +109,7 @@ export async function syncSources() {
           status: "unverified",
           trust_note: "Collected from a configured official feed; content has not been independently verified."
         });
+        knownUrls.add(item.link);
         saved++;
       }
       results.push({ feed, fetched: items.length, saved, status: "ok" });
