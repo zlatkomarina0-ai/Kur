@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { saveRecord, getDatabaseStatus } from "./database/store.mjs";
 import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
 import { KurTokenizer } from "./agent/kur-tokenizer.mjs";
+import { sourceStatus, syncSources } from "./agent/kur-sources.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -42,6 +43,13 @@ function readBody(req) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/sources/status") {
+    return json(res, 200, { ...sourceStatus(), automatic_sync: process.env.KUR_SOURCE_SYNC !== "0", interval_hours: 6 });
+  }
+  if (req.method === "POST" && url.pathname === "/api/sources/sync") {
+    try { return json(res, 200, await syncSources()); }
+    catch (error) { return json(res, 500, { error: "Source sync failed", detail: process.env.KUR_DEBUG === "1" ? error.message : undefined }); }
+  }
   if (req.method === "GET" && url.pathname === "/api/dictionary/status") {
     try {
       await getDictionary();
@@ -178,6 +186,12 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("Not found");
 });
+if (process.env.KUR_SOURCE_SYNC !== "0") {
+  const sync = () => syncSources().then(result => console.log("Kur source sync:", JSON.stringify(result.results))).catch(error => console.error("Kur source sync failed:", error.message));
+  setTimeout(sync, 5000).unref();
+  setInterval(sync, 6 * 60 * 60 * 1000).unref();
+}
+
 server.listen(PORT, HOST, () => {
   console.log(`Kur Hub running at http://${HOST}:${PORT}`);
   console.log(process.env.KUR_MODE === "provider" ? (API_KEY && MODEL ? `Provider configured: ${MODEL}` : "Provider mode enabled but not configured") : "Local-first mode: expects a model server on http://127.0.0.1:8080");
