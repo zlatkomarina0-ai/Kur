@@ -50,6 +50,21 @@ async function executeTool(name, args) {
     if (lesson.length < 8) throw new Error("Lesson must contain at least 8 characters.");
     return saveRecord({ type: "lesson", source: "kur-learning-core", lesson, context, status: "unverified" });
   }
+  if (name === "propose_tool") {
+    const title = String(args.title || "").trim().slice(0, 160);
+    const purpose = String(args.purpose || "").trim().slice(0, 2000);
+    const implementation = String(args.implementation || "").trim().slice(0, 10000);
+    const tests = String(args.tests || "").trim().slice(0, 4000);
+    if (!title || purpose.length < 10 || implementation.length < 10 || tests.length < 5) {
+      throw new Error("A tool proposal needs a title, purpose, implementation outline/code, and tests.");
+    }
+    return saveRecord({
+      type: "tool_proposal", source: "kur-learning-core",
+      title, purpose, implementation, tests,
+      status: "needs_review",
+      safety_note: "Proposal is stored only; generated code is not executed or activated."
+    });
+  }
   if (name === "list_knowledge_files") {
     const root = path.resolve(process.env.KUR_KNOWLEDGE_DIR || "./knowledge");
     const { readdir, stat } = await import("node:fs/promises");
@@ -74,6 +89,7 @@ async function executeTool(name, args) {
 const tools = [
   { type: "function", function: { name: "search_memory", description: "Search saved Kur conversations and lessons for relevant past experience. Use before repeating a solved task.", parameters: { type: "object", properties: { query: { type: "string", description: "Short query describing what to find" } }, required: ["query"], additionalProperties: false } } },
   { type: "function", function: { name: "save_lesson", description: "Save a candidate lesson from the current task. Mark it as unverified; do not claim it is proven.", parameters: { type: "object", properties: { lesson: { type: "string" }, context: { type: "string" } }, required: ["lesson"], additionalProperties: false } } },
+  { type: "function", function: { name: "propose_tool", description: "Store a proposal for a new Kur tool. This saves a candidate only; it does not run or activate generated code.", parameters: { type: "object", properties: { title: { type: "string" }, purpose: { type: "string" }, implementation: { type: "string" }, tests: { type: "string" } }, required: ["title", "purpose", "implementation", "tests"], additionalProperties: false } } },
   { type: "function", function: { name: "list_knowledge_files", description: "List local text/Markdown/JSON knowledge files in the knowledge folder.", parameters: { type: "object", properties: {}, additionalProperties: false } } }
 ];
 
