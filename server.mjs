@@ -1,0 +1,82 @@
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3000);
+const API_KEY = process.env.OPENAI_API_KEY || "";
+const BASE_URL = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
+const MODEL = process.env.OPENAI_MODEL || "";
+const MAX_BODY = 64 * 1024;
+
+function json(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", chunk => {
+      data += chunk;
+      if (data.length > MAX_BODY) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(data || "{}")); } catch { reject(new Error("Invalid JSON")); }
+    });
+    req.on("error", reject);
+  });
+}
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    return json(res, 200, { ok: true, configured: Boolean(API_KEY && MODEL), model: MODEL || "Provider not configured" });
+  }
+  if (req.method === "POST" && url.pathname === "/api/chat") {
+    let body;
+    try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    if (!message) return json(res, 400, { error: "message is required" });
+    if (message.length > 12000) return json(res, 413, { error: "message is too long" });
+    if (!API_KEY || !MODEL) return json(res, 503, { error: "Provider is not configured. Set OPENAI_API_KEY and OPENAI_MODEL on the server." });
+    try {
+      const upstream = await fetch(`${BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [{ role: "user", content: message }],
+          temperature: 0.7
+        }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        console.error("Provider request failed:", upstream.status, data?.error?.message || "No error detail");
+        return json(res, 502, { error: "Provider request failed", status: upstream.status });
+      }
+      const reply = data?.choices?.[0]?.message?.content;
+      if (typeof reply !== "string") return json(res, 502, { error: "Provider returned an unexpected response format" });
+      return json(res, 200, { reply, model: MODEL });
+    } catch (error) {
+      console.error("Provider connection error:", error.message);
+      return json(res, 502, { error: "Could not reach the configured provider" });
+    }
+  }
+  if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
+    try {
+      const html = await readFile(path.join(__dirname, "index.html"));
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(html);
+    } catch { return json(res, 500, { error: "Dashboard file not found" }); }
+  }
+  res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+  res.end("Not found");
+});
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Kur Hub running on port ${PORT}`);
+  console.log(API_KEY && MODEL ? `Provider configured: ${MODEL}` : "Demo mode: set OPENAI_API_KEY and OPENAI_MODEL for live responses");
+});
