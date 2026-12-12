@@ -21,8 +21,8 @@ function redact(value) {
   }
   if (typeof value === "string") {
     return value
-      .replace(/Bearer\\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
-      .replace(/sk-[A-Za-z0-9_-]{12,}/g, "[REDACTED_API_KEY]");
+      .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+      .replace(/\b(?:sk|gh[pousr])-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED_API_KEY]");
   }
   return value;
 }
@@ -52,10 +52,12 @@ async function saveRecordUnlocked(record) {
     const existing = await findExternalKnowledgeByHash(record.sha256);
     if (existing) return { saved: false, duplicate: true, id: existing.id, existing };
   }
+  // Redact secrets before serialization so credentials never enter the persistent knowledge base.
+  const safeRecord = redact(record);
   const row = JSON.stringify({
     id: crypto.randomUUID(),
     saved_at: new Date().toISOString(),
-    ...record
+    ...safeRecord
   }) + "\n";
 
   let currentSize = 0;
