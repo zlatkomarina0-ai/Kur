@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import net from "node:net";
+import https from "node:https";
 import { requestHttpsPinned } from "./kur-pinned-https.mjs";
 
 const DEFAULT_HOSTS = ["nodejs.org", "github.blog"];
