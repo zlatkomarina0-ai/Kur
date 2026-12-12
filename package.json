@@ -1,0 +1,13 @@
+{
+  "name": "kur-copilot-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private AI workspace dashboard with a secure compatible-model API proxy",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
