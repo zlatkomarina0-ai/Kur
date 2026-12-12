@@ -43,6 +43,16 @@ function readBody(req) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/sources/catalog") {
+    try {
+      const catalogPath = path.join(__dirname, "config", "kur-source-catalog.json");
+      const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
+      return json(res, 200, catalog);
+    } catch (error) {
+      console.error("Source catalog read failed:", error.message);
+      return json(res, 500, { error: "Could not read source catalog" });
+    }
+  }
   if (req.method === "GET" && url.pathname === "/api/sources/status") {
     return json(res, 200, { ...sourceStatus(), automatic_sync: process.env.KUR_SOURCE_SYNC !== "0", interval_hours: 6 });
   }
