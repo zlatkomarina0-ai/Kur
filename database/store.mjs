@@ -47,7 +47,7 @@ export async function findExternalKnowledgeByHash(sha256) {
   return null;
 }
 
-export async function saveRecord(record) {
+async function saveRecordUnlocked(record) {
   if (record?.type === "external_knowledge" && record.sha256) {
     const existing = await findExternalKnowledgeByHash(record.sha256);
     if (existing) return { saved: false, duplicate: true, id: existing.id, existing };
@@ -70,6 +70,16 @@ export async function saveRecord(record) {
   }
   await appendFile(DB_FILE, row, { encoding: "utf8", flag: "a" });
   return { saved: true, id: JSON.parse(row).id, bytes_written: bytes };
+}
+
+let writeQueue = Promise.resolve();
+
+export async function saveRecord(record) {
+  // Serialize check-and-append so concurrent fetch requests in this process
+  // cannot both pass the content-hash duplicate check.
+  const pending = writeQueue.then(() => saveRecordUnlocked(record));
+  writeQueue = pending.catch(() => {});
+  return pending;
 }
 
 export async function getDatabaseStatus() {
