@@ -81,14 +81,23 @@ export async function syncSources() {
     try {
       const items = await fetchFeed(feed);
       let saved = 0;
+      // Load the current URL index once per feed instead of rescanning the full database for every item.
+      const { readFile } = await import("node:fs/promises");
+      const path = await import("node:path");
+      const dbPath = path.resolve(process.env.KUR_DATA_DIR || "./data", "kur-records.jsonl");
+      let rows = "";
+      try { rows = await readFile(dbPath, "utf8"); } catch (error) { if (error.code !== "ENOENT") throw error; }
+      const knownUrls = new Set();
+      for (const line of rows.split("\n")) {
+        if (!line) continue;
+        try {
+          const record = JSON.parse(line);
+          if (record.source_url) knownUrls.add(record.source_url);
+        } catch {}
+      }
       for (const item of items) {
-        // Repeated syncs are idempotent by checking existing source links in the local JSONL store.
-        const { readFile } = await import("node:fs/promises");
-        const path = await import("node:path");
-        const dbPath = path.resolve(process.env.KUR_DATA_DIR || "./data", "kur-records.jsonl");
-        let rows = "";
-        try { rows = await readFile(dbPath, "utf8"); } catch (error) { if (error.code !== "ENOENT") throw error; }
-        if (rows.split("\n").some(line => line.includes('"source_url":' + JSON.stringify(item.link)))) continue;
+        // Repeated syncs are idempotent by exact source URL.
+        if (knownUrls.has(item.link)) continue;
         await saveRecord({
           type: "external_knowledge",
           source: "kur-rss-sync",
