@@ -4,7 +4,8 @@ const DEFAULT_HOSTS = ["nodejs.org", "github.blog"];
 const ALLOWED_TYPES = /^(text\/(plain|html|xml|rss|atom)|application\/(rss\+xml|atom\+xml|xml|json|ld\+json))(;|$)/i;
 
 function hostAllowed(host, allowlist) {
-  return allowlist.some(allowed => host === allowed || host.endsWith("." + allowed));
+  // Exact-host matching avoids silently trusting every subdomain of an approved domain.
+  return allowlist.some(allowed => host === allowed);
 }
 
 export function extractReadableText(body, contentType = "") {
