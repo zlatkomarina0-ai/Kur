@@ -25,6 +25,45 @@ export function extractReadableText(body, contentType = "") {
     .replace(/\s+/g, " ").trim().slice(0, 1_000_000);
 }
 
+export function extractDocumentMetadata(body, contentType = "") {
+  const input = String(body);
+  const type = String(contentType).toLowerCase();
+  if (type.includes("json")) {
+    try {
+      const data = JSON.parse(input);
+      const item = Array.isArray(data) ? data[0] : data;
+      const title = item?.headline || item?.name || item?.title || "";
+      const date = item?.datePublished || item?.dateCreated || item?.published || item?.date || "";
+      const parsed = date ? Date.parse(date) : NaN;
+      return {
+        title: String(title).trim().slice(0, 300),
+        published: Number.isFinite(parsed) ? new Date(parsed).toISOString() : ""
+      };
+    } catch {
+      return { title: "", published: "" };
+    }
+  }
+
+  const titleMatch = input.match(/<(?:title|h1)\\b[^>]*>([\\s\\S]*?)<\\/(?:title|h1)\\s*>/i);
+  const metaValue = (names) => {
+    for (const name of names) {
+      const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\export async function fetchRegisteredSource(entry, options = {}) {");
+      const tag = input.match(new RegExp("<meta\\\\b(?=[^>]*(?:name|property|itemprop)\\\\s*=\\\\s*['\\\"]" + escaped + "['\\\"])[^>]*>", "i"));
+      if (!tag) continue;
+      const content = tag[0].match(/\\bcontent\\s*=\\s*(['"])([\\s\\S]*?)\\1/i);
+      if (content) return content[2];
+    }
+    return "";
+  };
+  const rawTitle = metaValue(["og:title", "twitter:title", "headline"]) || titleMatch?.[1] || "";
+  const rawDate = metaValue(["article:published_time", "datePublished", "pubdate", "date", "DC.date.issued"]) ||
+    input.match(/<(?:published|pubDate|updated|date)\\b[^>]*>([\\s\\S]*?)<\\/(?:published|pubDate|updated|date)\\s*>/i)?.[1] || "";
+  const title = extractReadableText(rawTitle, "text/html").slice(0, 300);
+  const cleanDate = extractReadableText(rawDate, "text/html").trim();
+  const parsed = cleanDate ? Date.parse(cleanDate) : NaN;
+  return { title, published: Number.isFinite(parsed) ? new Date(parsed).toISOString() : "" };
+}
+
 export async function fetchRegisteredSource(entry, options = {}) {
   if (!entry || entry.status !== "active") throw new Error("Only active sources may be fetched");
   const url = new URL(entry.canonical_url);
@@ -64,6 +103,7 @@ export async function fetchRegisteredSource(entry, options = {}) {
   }
   const bytes = Buffer.concat(chunks.map(chunk => Buffer.from(chunk)));
   const body = bytes.toString("utf8");
+  const metadata = extractDocumentMetadata(body, type);
   return {
     type: "external_knowledge",
     source: "kur-source-registry",
@@ -71,6 +111,8 @@ export async function fetchRegisteredSource(entry, options = {}) {
     source_name: entry.name,
     source_url: url.toString(),
     category: entry.category,
+    title: metadata.title || entry.name,
+    published: metadata.published,
     retrieved_at: new Date().toISOString(),
     content_type: type.split(";")[0].trim().toLowerCase(),
     content_bytes: bytes.byteLength,
