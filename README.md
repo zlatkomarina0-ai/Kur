@@ -81,4 +81,4 @@ The dictionary endpoints are available while Kur is running:
 - `GET /api/dictionary/search?q=mak&limit=20` — quick prefix search (for incremental input such as M → MA → MAK).
 - `POST /api/dictionary/learn` — add or update a word. Example JSON: `{"word":"македонски","language":"mk","note":"user-provided word"}`.
 
-The dictionary is a local lookup and memory layer. It does **not** replace the tokenizer bundled with Muse Glimmer/Spark and does not train or alter model weights. This first implementation is committed to the repository but still needs runtime tests and dashboard integration.
+The dictionary is a local lookup and memory layer. It does **not** replace the tokenizer bundled with Muse Glimmer/Spark and does not train or alter model weights. The dashboard includes a basic word-entry and prefix-search panel. The automated tests are included; run `npm test` locally to execute them. Runtime behavior has not yet been verified in this environment.
