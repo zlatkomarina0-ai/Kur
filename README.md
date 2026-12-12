@@ -49,11 +49,11 @@ Optional local settings:
 ## What the first Learning Core does
 
 - Uses the local model for the plan/answer cycle.
-- Gives the model a small, explicit tool allowlist: search saved conversations, list local knowledge files, and save a candidate lesson.
+- Gives the model a small, explicit tool allowlist: search saved conversations, list local knowledge files, save a candidate lesson, and propose a new tool.
 - Runs tool calls in a bounded loop and saves tool results.
 - Stores conversations and lessons as JSON Lines records, so later tasks can retrieve relevant prior experience.
 - Keeps candidate lessons marked **unverified**. Saving a lesson does not prove it is correct.
-- Does not execute arbitrary model-generated code. A later self-upgrade stage must add sandboxed tests, versioning, and rollback before activating generated tools.
+- New tools are saved as proposals with purpose, implementation, and test ideas. Kur does not execute arbitrary model-generated code. A later self-upgrade stage must add sandboxed tests, versioning, and rollback before activating generated tools.
 
 ## Important limitations
 
