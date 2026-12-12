@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { saveRecord, getDatabaseStatus } from "./database/store.mjs";
+import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -115,5 +116,5 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Kur Hub running on port ${PORT}`);
-  console.log(API_KEY && MODEL ? `Provider configured: ${MODEL}` : "Demo mode: set OPENAI_API_KEY and OPENAI_MODEL for live responses");
+  console.log(process.env.KUR_MODE === "provider" ? (API_KEY && MODEL ? `Provider configured: ${MODEL}` : "Provider mode enabled but not configured") : "Local-first mode: expects a model server on http://127.0.0.1:8080");
 });
