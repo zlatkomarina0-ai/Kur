@@ -56,7 +56,15 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (req.method === "GET" && url.pathname === "/api/health") {
-    return json(res, 200, { ok: true, configured: Boolean(API_KEY && MODEL), model: MODEL || "Provider not configured" });
+    const local = await localModelStatus();
+    const providerMode = process.env.KUR_MODE === "provider";
+    return json(res, 200, {
+      ok: true,
+      mode: providerMode ? "provider" : "local",
+      local,
+      configured: providerMode ? Boolean(API_KEY && MODEL) : local.configured,
+      model: providerMode ? (MODEL || "Provider not configured") : (process.env.KUR_LOCAL_MODEL || "muse-glimmer-30b")
+    });
   }
   if (req.method === "POST" && url.pathname === "/api/chat") {
     let body;
@@ -64,7 +72,20 @@ const server = http.createServer(async (req, res) => {
     const message = typeof body.message === "string" ? body.message.trim() : "";
     if (!message) return json(res, 400, { error: "message is required" });
     if (message.length > 12000) return json(res, 413, { error: "message is too long" });
-    if (!API_KEY || !MODEL) return json(res, 503, { error: "Provider is not configured. Set OPENAI_API_KEY and OPENAI_MODEL on the server." });
+    if (process.env.KUR_MODE !== "provider") {
+      try {
+        const result = await runLocalAgent(message);
+        return json(res, 200, result);
+      } catch (error) {
+        console.error("Local Kur agent failed:", error.message);
+        return json(res, 503, {
+          error: "Local model is not ready. Install a compatible llama.cpp build, start its local server on http://127.0.0.1:8080, and confirm the Glimmer model is loaded.",
+          mode: "local",
+          detail: process.env.KUR_DEBUG === "1" ? error.message : undefined
+        });
+      }
+    }
+    if (!API_KEY || !MODEL) return json(res, 503, { error: "Provider mode is enabled but OPENAI_API_KEY or OPENAI_MODEL is missing." });
     try {
       const upstream = await fetch(`${BASE_URL}/chat/completions`, {
         method: "POST",
