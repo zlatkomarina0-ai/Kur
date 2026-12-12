@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "browser": "node browser/kur-browser.mjs"
+    "browser": "node browser/kur-browser.mjs",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
