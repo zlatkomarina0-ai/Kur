@@ -77,3 +77,28 @@ test("database redacts credential fields and token-like strings before saving", 
   }
 });
 
+test("database owns record IDs and timestamps instead of trusting input fields", async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), "kur-metadata-test-"));
+  try {
+    const script = `
+      import { saveRecord } from "./database/store.mjs";
+      await saveRecord({ type: "lesson", id: "forged-id", saved_at: "not-a-date", lesson: "preserve this" });
+    `;
+    await execFileAsync(
+      process.execPath,
+      ["--input-type=module", "-e", script],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, KUR_DATA_DIR: dataDir },
+        maxBuffer: 1024 * 1024
+      }
+    );
+    const stored = JSON.parse((await readFile(path.join(dataDir, "kur-records.jsonl"), "utf8")).trim());
+    assert.notEqual(stored.id, "forged-id");
+    assert.ok(Number.isFinite(Date.parse(stored.saved_at)));
+    assert.equal(stored.lesson, "preserve this");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
