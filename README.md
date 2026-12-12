@@ -82,3 +82,15 @@ The dictionary endpoints are available while Kur is running:
 - `POST /api/dictionary/learn` — add or update a word. Example JSON: `{"word":"македонски","language":"mk","note":"user-provided word"}`.
 
 The dictionary is a local lookup and memory layer. It does **not** replace the tokenizer bundled with Muse Glimmer/Spark and does not train or alter model weights. The dashboard includes a basic word-entry and prefix-search panel. The automated tests are included; run `npm test` locally to execute them. Runtime behavior has not yet been verified in this environment.
+
+## Automatic public-source collection
+
+Kur can periodically collect titles and short summaries from two pre-approved official software feeds: the Node.js blog and GitHub Changelog. It does not read private chats or scrape other users. New records are saved as `external_knowledge` with status `unverified`; collection is not the same as fact-checking or model training.
+
+- `GET /api/sources/status` — lists configured feeds and whether automatic sync is enabled.
+- `POST /api/sources/sync` — run a sync manually.
+- Automatic sync runs shortly after startup and then every 6 hours.
+- Set `KUR_SOURCE_SYNC=0` to disable automatic sync.
+- `KUR_SOURCE_FEEDS` can select feed URLs, separated by commas, but the current security allowlist accepts only HTTPS feeds hosted on `nodejs.org` or `github.blog`.
+
+The collector limits response size, uses a timeout, rejects redirects, and does not execute feed content. Retrieved items are stored locally for later search. It does not change Muse model weights. This initial collector and its parsing behavior still need local tests before being treated as production-ready.
