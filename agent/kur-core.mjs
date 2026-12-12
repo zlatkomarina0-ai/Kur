@@ -42,7 +42,7 @@ async function searchMemory(query) {
   return { matches: matches.slice(0, MAX_MEMORY_RESULTS), searched_records: rows.length };
 }
 
-async function searchKnowledge(query) {
+export async function searchKnowledge(query) {
   const file = path.resolve(process.env.KUR_DATA_DIR || "./data", "kur-records.jsonl");
   let raw = "";
   try { raw = await readFile(file, "utf8"); } catch (error) {
