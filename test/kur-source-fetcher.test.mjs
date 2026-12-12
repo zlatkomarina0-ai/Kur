@@ -21,13 +21,13 @@ test("fetcher requires active status and a host on the allowlist", async () => {
 });
 
 test("fetcher records a bounded response with hash and unverified provenance", async () => {
-  const oldFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response("<feed>hello</feed>", {
-    status: 200,
-    headers: { "content-type": "application/atom+xml; charset=utf-8" }
+  const requestPinned = async () => ({
+    statusCode: 200,
+    headers: { "content-type": "application/atom+xml; charset=utf-8" },
+    body: Buffer.from("<feed>hello</feed>")
   });
-  try {
-    const record = await fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup });
+  {
+    const record = await fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, requestPinned });
     assert.equal(record.type, "external_knowledge");
     assert.equal(record.verification_status, "unverified");
     assert.equal(record.content, "hello");
@@ -36,23 +36,27 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     assert.equal(record.raw_content, "<feed>hello</feed>");
     assert.equal(record.content_bytes, Buffer.byteLength(record.raw_content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
-  } finally {
-    globalThis.fetch = oldFetch;
   }
 });
 
-test("fetcher rejects redirects, unsupported content types, and oversized declared bodies", async () => {
-  const oldFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async () => new Response("no", { status: 200, headers: { "content-type": "image/png" } });
-    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup }), /content type/);
-    globalThis.fetch = async () => new Response("large", { status: 200, headers: { "content-type": "text/plain", "content-length": "9000" } });
-    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024 }), /size limit/);
-    globalThis.fetch = async () => new Response("x".repeat(2048), { status: 200, headers: { "content-type": "text/plain" } });
-    await assert.rejects(() => fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024 }), /size limit/);
-  } finally {
-    globalThis.fetch = oldFetch;
-  }
+test("fetcher rejects redirects, unsupported content types, and oversized bodies", async () => {
+  const makeResponse = (statusCode, contentType, body) => ({
+    statusCode,
+    headers: { "content-type": contentType },
+    body: Buffer.from(body)
+  });
+  await assert.rejects(() => fetchRegisteredSource(active, {
+    allowedHosts: ["nodejs.org"], lookup: publicLookup,
+    requestPinned: async () => makeResponse(302, "text/plain", "redirect")
+  }), /HTTP 302/);
+  await assert.rejects(() => fetchRegisteredSource(active, {
+    allowedHosts: ["nodejs.org"], lookup: publicLookup,
+    requestPinned: async () => makeResponse(200, "image/png", "no")
+  }), /content type/);
+  await assert.rejects(() => fetchRegisteredSource(active, {
+    allowedHosts: ["nodejs.org"], lookup: publicLookup, maxBytes: 1024,
+    requestPinned: async () => makeResponse(200, "text/plain", "x".repeat(2048))
+  }), /size limit/);
 });
 
 test("readable text extraction removes scripts and markup without executing content", () => {
@@ -87,21 +91,13 @@ test("fetcher rejects IP literal hosts even when explicitly allowlisted", async 
 
 test("fetcher rejects hostnames resolving to private addresses before requesting", async () => {
   let requested = false;
-  const oldFetch = globalThis.fetch;
-  globalThis.fetch = async () => {
-    requested = true;
-    return new Response("should not be requested");
-  };
-  try {
-    await assert.rejects(
-      () => fetchRegisteredSource(active, {
-        allowedHosts: ["nodejs.org"],
-        lookup: async () => [{ address: "192.168.1.10", family: 4 }]
-      }),
-      /non-public or invalid IP/
-    );
-    assert.equal(requested, false);
-  } finally {
-    globalThis.fetch = oldFetch;
-  }
+  await assert.rejects(
+    () => fetchRegisteredSource(active, {
+      allowedHosts: ["nodejs.org"],
+      lookup: async () => [{ address: "192.168.1.10", family: 4 }],
+      requestPinned: async () => { requested = true; return {}; }
+    }),
+    /non-public or invalid IP/
+  );
+  assert.equal(requested, false);
 });
