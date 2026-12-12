@@ -113,3 +113,14 @@ The policy separates discovery from approval and ingestion:
 - API credentials must stay outside Git. Data-provider subscriptions and rate limits must be respected.
 
 A registry of this size should eventually use paginated storage, a queue, and bounded worker pools rather than fetching every source at once. The policy is groundwork only: the current dashboard catalog and RSS collector have **not** yet become a 100,000-source ingestion system.
+
+## Persistent source registry API
+
+The first registry implementation is now available through the local server. It stores metadata in `data/kur-source-registry.json` by default; set `KUR_SOURCE_REGISTRY_PATH` to use another local path.
+
+- `GET /api/sources/registry?limit=50&offset=0` — list entries with pagination and aggregate counts.
+- Optional filters: `status` and `category`.
+- `POST /api/sources/registry` — add a source with `name`, `canonical_url`, and `category`. New entries always start as `pending_review`.
+- `PATCH /api/sources/registry/:id` with JSON `{"status":"approved"}` — apply an allowed status transition.
+
+The registry normalizes URLs, rejects non-HTTPS URLs and obvious local/private IPv4 targets, and deduplicates canonical URLs. Status transitions prevent an unreviewed source from jumping directly to active. These endpoints manage metadata only: they do not fetch registered pages or enable live data feeds. The current server is intended for local use and must not be exposed publicly without authentication and access controls.
