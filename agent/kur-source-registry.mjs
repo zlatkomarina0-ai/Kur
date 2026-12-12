@@ -37,6 +37,13 @@ export class KurSourceRegistry {
     this.filePath = path.resolve(filePath);
     this.ready = null;
     this.entries = [];
+    this.writeQueue = Promise.resolve();
+  }
+
+  enqueueMutation(operation) {
+    const pending = this.writeQueue.then(operation);
+    this.writeQueue = pending.catch(() => {});
+    return pending;
   }
 
   async load() {
@@ -78,7 +85,11 @@ export class KurSourceRegistry {
     };
   }
 
-  async add(input) {
+  add(input) {
+    return this.enqueueMutation(() => this.addUnlocked(input));
+  }
+
+  async addUnlocked(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("A JSON object is required");
     const name = typeof input.name === "string" ? input.name.trim().slice(0, 200) : "";
     if (!name) throw new Error("name is required");
@@ -110,7 +121,11 @@ export class KurSourceRegistry {
     return this.entries.find(entry => entry.id === id) || null;
   }
 
-  async setStatus(id, nextStatus) {
+  setStatus(id, nextStatus) {
+    return this.enqueueMutation(() => this.setStatusUnlocked(id, nextStatus));
+  }
+
+  async setStatusUnlocked(id, nextStatus) {
     if (!STATUSES.has(nextStatus)) throw new Error("Unsupported source status");
     const entry = this.entries.find(item => item.id === id);
     if (!entry) return null;
