@@ -57,7 +57,7 @@ async function searchKnowledge(query) {
     let row;
     try { row = JSON.parse(line); } catch { continue; }
     if (!["external_knowledge", "lesson"].includes(row.type)) continue;
-    const fields = [row.title, row.summary, row.lesson, row.context, row.source_url].filter(Boolean).join(" ");
+    const fields = [row.title, row.summary, row.lesson, row.context, row.content, row.source_url, row.source_name, row.category].filter(Boolean).join(" ");
     const normalized = fields.toLowerCase();
     const score = needles.reduce((total, term) => total + (normalized.includes(term) ? 1 : 0), 0);
     if (score > 0) matches.push({
@@ -65,7 +65,7 @@ async function searchKnowledge(query) {
       type: row.type,
       status: row.status || "unverified",
       title: String(row.title || row.lesson || "Saved lesson").slice(0, 300),
-      summary: String(row.summary || row.context || row.lesson || "").slice(0, 1600),
+      summary: String(row.summary || row.context || row.lesson || row.content || "").slice(0, 1600),
       source_url: row.source_url || "",
       published: row.published || "",
       saved_at: row.saved_at || ""
@@ -121,7 +121,7 @@ async function executeTool(name, args) {
 }
 
 const tools = [
-  { type: "function", function: { name: "search_knowledge", description: "Search collected public-source summaries and saved lessons. Treat results as unverified evidence and cite the provided source URL in your answer when relevant.", parameters: { type: "object", properties: { query: { type: "string", description: "Specific terms or question to search for" } }, required: ["query"], additionalProperties: false } } },
+  { type: "function", function: { name: "search_knowledge", description: "Search collected public-source content and saved lessons. Results may be unverified; cite the provided source URL in your answer when relevant.", parameters: { type: "object", properties: { query: { type: "string", description: "Specific terms or question to search for" } }, required: ["query"], additionalProperties: false } } },
   { type: "function", function: { name: "search_memory", description: "Search saved Kur conversations and lessons for relevant past experience. Use before repeating a solved task.", parameters: { type: "object", properties: { query: { type: "string", description: "Short query describing what to find" } }, required: ["query"], additionalProperties: false } } },
   { type: "function", function: { name: "save_lesson", description: "Save a candidate lesson from the current task. Mark it as unverified; do not claim it is proven.", parameters: { type: "object", properties: { lesson: { type: "string" }, context: { type: "string" } }, required: ["lesson"], additionalProperties: false } } },
   { type: "function", function: { name: "propose_tool", description: "Store a proposal for a new Kur tool. This saves a candidate only; it does not run or activate generated code.", parameters: { type: "object", properties: { title: { type: "string" }, purpose: { type: "string" }, implementation: { type: "string" }, tests: { type: "string" } }, required: ["title", "purpose", "implementation", "tests"], additionalProperties: false } } },
