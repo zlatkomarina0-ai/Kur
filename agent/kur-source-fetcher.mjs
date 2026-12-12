@@ -47,7 +47,56 @@ export function extractDocumentMetadata(body, contentType = "") {
   const titleMatch = input.match(/<(?:title|h1)\\b[^>]*>([\\s\\S]*?)<\\/(?:title|h1)\\s*>/i);
   const metaValue = (names) => {
     for (const name of names) {
-      const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\export async function fetchRegisteredSource(entry, options = {}) {");
+      const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function decodeEntities(value) {
+  return String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
+}
+
+function firstMatch(text, patterns) {
+  for (const pattern of patterns) {
+    const match = String(text).match(pattern);
+    if (match?.[1]) return decodeEntities(match[1].replace(/<[^>]*>/g, " ").trim()).replace(/\s+/g, " ").trim();
+  }
+  return "";
+}
+
+export function extractSourceMetadata(body, contentType = "", fallbackTitle = "") {
+  const input = String(body);
+  let title = "";
+  let dateValue = "";
+  if (String(contentType).toLowerCase().includes("json")) {
+    try {
+      const data = JSON.parse(input);
+      const candidates = Array.isArray(data) ? data : [data, data?.article, data?.item];
+      for (const item of candidates) {
+        if (!item || typeof item !== "object") continue;
+        title ||= String(item.headline || item.title || item.name || "").trim();
+        dateValue ||= String(item.datePublished || item.dateCreated || item.published || item.pubDate || item.dateModified || "").trim();
+      }
+    } catch {}
+  } else {
+    title = firstMatch(input, [
+      /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i,
+      /<(?:atom:)?title\b[^>]*>([\s\S]*?)<\/(?:atom:)?title\s*>/i,
+      /<meta\b[^>]*(?:property|name)=["'](?:og:title|twitter:title)["'][^>]*content=["']([^"']+)["'][^>]*>/i,
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:title|twitter:title)["'][^>]*>/i
+    ]);
+    dateValue = firstMatch(input, [
+      /<(?:pubDate|published|updated|dc:date|datePublished|dateCreated|lastBuildDate)\b[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated|dc:date|datePublished|dateCreated|lastBuildDate)\s*>/i,
+      /<meta\b[^>]*(?:property|name)=["'](?:article:published_time|datePublished|pubdate|date)["'][^>]*content=["']([^"']+)["'][^>]*>/i,
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:article:published_time|datePublished|pubdate|date)["'][^>]*>/i
+    ]);
+  }
+  const parsed = dateValue ? new Date(dateValue) : null;
+  return {
+    title: (title || fallbackTitle || "Untitled source").slice(0, 300),
+    published: parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString() : ""
+  };
+}
+
+export async function fetchRegisteredSource(entry, options = {}) {");
       const tag = input.match(new RegExp("<meta\\\\b(?=[^>]*(?:name|property|itemprop)\\\\s*=\\\\s*['\\\"]" + escaped + "['\\\"])[^>]*>", "i"));
       if (!tag) continue;
       const content = tag[0].match(/\\bcontent\\s*=\\s*(['"])([\\s\\S]*?)\\1/i);
@@ -110,6 +159,8 @@ export async function fetchRegisteredSource(entry, options = {}) {
     source_id: entry.id,
     source_name: entry.name,
     source_url: url.toString(),
+    title: metadata.title,
+    published: metadata.published,
     category: entry.category,
     title: metadata.title || entry.name,
     published: metadata.published,
