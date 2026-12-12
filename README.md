@@ -70,3 +70,15 @@ Optional local settings:
 - database/store.mjs — persistent JSONL records.
 - browser/kur-browser.mjs — curated public-web fetch prototype.
 - server.mjs and index.html — local dashboard and HTTP server.
+
+## Unified dictionary and fast prefix search
+
+Kur now includes a local dictionary/tokenizer module in `agent/kur-tokenizer.mjs`. It uses two-character base units and stores grouped chunks of 2, 4, 6, 8, 10, 12, and 14 characters. A final single character is preserved as its own unit. Learned entries and token IDs are persisted in `data/kur-dictionary.json` by default.
+
+The dictionary endpoints are available while Kur is running:
+
+- `GET /api/dictionary/status` — word and token counts.
+- `GET /api/dictionary/search?q=mak&limit=20` — quick prefix search (for incremental input such as M → MA → MAK).
+- `POST /api/dictionary/learn` — add or update a word. Example JSON: `{"word":"македонски","language":"mk","note":"user-provided word"}`.
+
+The dictionary is a local lookup and memory layer. It does **not** replace the tokenizer bundled with Muse Glimmer/Spark and does not train or alter model weights. This first implementation is committed to the repository but still needs runtime tests and dashboard integration.
