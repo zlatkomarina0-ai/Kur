@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchRegisteredSource, isSourceHostAllowed } from "../agent/kur-source-fetcher.mjs";
+import { fetchRegisteredSource, isSourceHostAllowed, extractReadableText } from "../agent/kur-source-fetcher.mjs";
 
 const active = {
   id: "source-1",
@@ -27,7 +27,8 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     const record = await fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"] });
     assert.equal(record.type, "external_knowledge");
     assert.equal(record.verification_status, "unverified");
-    assert.equal(record.content, "<feed>hello</feed>");
+    assert.equal(record.content, "hello");
+    assert.equal(record.raw_content, "<feed>hello</feed>");
     assert.equal(record.content_bytes, Buffer.byteLength(record.content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
   } finally {
@@ -45,4 +46,10 @@ test("fetcher rejects redirects, unsupported content types, and oversized declar
   } finally {
     globalThis.fetch = oldFetch;
   }
+});
+
+test("readable text extraction removes scripts and markup without executing content", () => {
+  const html = '<html><head><style>hidden</style><script>alert(1)</script></head><body><h1>News &amp; Results</h1><p>Team wins &#49;–0</p></body></html>';
+  assert.equal(extractReadableText(html, "text/html"), "News & Results Team wins 1–0");
+  assert.equal(extractReadableText('{"score": "1-0"}', "application/json"), '{"score": "1-0"}');
 });
