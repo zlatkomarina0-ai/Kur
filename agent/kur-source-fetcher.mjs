@@ -9,18 +9,19 @@ function hostAllowed(host, allowlist) {
 
 export function extractReadableText(body, contentType = "") {
   const type = String(contentType).toLowerCase();
-  if (type.includes("json")) return String(body).slice(0, 1_000_000);
-  return String(body)
-    .replace(/<!--[\\s\\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|svg)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi, " ")
-    .replace(/<\\/(p|div|article|section|li|h[1-6]|br|tr|td|th|item|entry|title|summary|description)>/gi, " ")
+  const input = String(body);
+  if (type.includes("json")) return input.slice(0, 1_000_000);
+  return input
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+    .replace(/<\/(p|div|article|section|li|h[1-6]|br|tr|td|th|item|entry|title|summary|description)\s*>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
-    .replace(/\\s+/g, " ").trim().slice(0, 1_000_000);
+    .replace(/\s+/g, " ").trim().slice(0, 1_000_000);
 }
 
 export async function fetchRegisteredSource(entry, options = {}) {
