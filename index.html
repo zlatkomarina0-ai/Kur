@@ -64,6 +64,18 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}.s
         <div class="dictresults" id="sourceResults" aria-live="polite"></div>
         <div class="settingrow"><div><strong>RSS collector</strong><small id="sourceSyncStatus">Checking configured feeds…</small></div><button class="button secondary" id="sourceSyncBtn" type="button">Sync</button></div>
       </section>
+      <section class="panel"><div class="panelhead"><h2>Source Registry</h2><span id="registryCount">LOADING</span></div>
+        <p style="font-size:11px;color:var(--muted);margin:-5px 0 12px">Add a public HTTPS source for review. Fetching is available only after approval and activation.</p>
+        <form id="registryForm" style="display:grid;gap:8px;margin-bottom:12px">
+          <input id="registryName" placeholder="Source name" required maxlength="200">
+          <input id="registryUrl" type="url" placeholder="https://example.org/feed" required>
+          <input id="registryCategory" placeholder="Category (e.g. f1_football_news)" required maxlength="100">
+          <button class="button secondary" type="submit">Add source for review</button>
+        </form>
+        <div id="registryStatus" style="font-size:11px;color:var(--muted);margin-bottom:8px" aria-live="polite"></div>
+        <div class="dictresults" id="registryResults" aria-live="polite"></div>
+        <button class="button secondary" id="registryRefresh" type="button">Refresh registry</button>
+      </section>
       <section class="panel"><div class="panelhead"><h2>Kur Dictionary</h2><span>LOCAL LEARNING</span></div>
         <form class="dictionaryform" id="dictionaryForm">
           <input id="dictWord" autocomplete="off" placeholder="Type a word or prefix: M → MA → MAK" required>
@@ -144,7 +156,48 @@ $('#sourceSyncBtn').addEventListener('click',async()=>{
   }catch(error){status.textContent=error.message||'RSS sync failed';}
   finally{btn.disabled=false;btn.textContent='Sync';}
 });
-loadSourceCatalog();refreshSourceStatus();
+async function refreshRegistry(){
+ const box=$('#registryResults'),status=$('#registryStatus');
+ try{
+  const r=await fetch('/api/sources/registry?limit=50');const d=await r.json();if(!r.ok)throw new Error(d.error||'Registry unavailable');
+  $('#registryCount').textContent=(d.stats?.total||0)+' / 100000';
+  box.replaceChildren();
+  (d.entries||[]).forEach(entry=>{
+   const row=document.createElement('div');row.className='dictitem';
+   const info=document.createElement('div');info.style.cssText='min-width:0;overflow-wrap:anywhere;flex:1';
+   const name=document.createElement('strong');name.textContent=entry.name;name.style.display='block';
+   const url=document.createElement('small');url.textContent=entry.canonical_url;url.style.cssText='display:block;color:var(--muted);overflow-wrap:anywhere';
+   const state=document.createElement('small');state.textContent=entry.category+' · '+entry.status;state.style.cssText='display:block;color:var(--cyan)';
+   info.append(name,url,state);row.append(info);
+   if(entry.status==='pending_review'){
+    const approve=document.createElement('button');approve.type='button';approve.textContent='Approve';approve.addEventListener('click',()=>changeRegistryStatus(entry.id,'approved'));row.append(approve);
+   }else if(entry.status==='approved'){
+    const activate=document.createElement('button');activate.type='button';activate.textContent='Activate';activate.addEventListener('click',()=>changeRegistryStatus(entry.id,'active'));row.append(activate);
+   }else if(entry.status==='active'){
+    const fetchBtn=document.createElement('button');fetchBtn.type='button';fetchBtn.textContent='Fetch';fetchBtn.addEventListener('click',async()=>{
+     fetchBtn.disabled=true;fetchBtn.textContent='Fetching…';status.textContent='Fetching '+entry.name+'…';
+     try{const fr=await fetch('/api/sources/registry/'+encodeURIComponent(entry.id)+'/fetch',{method:'POST'});const fd=await fr.json();if(!fr.ok)throw new Error(fd.error||'Fetch failed');status.textContent='Saved '+fd.content_bytes+' bytes from '+fd.source_url+' · '+fd.verification_status;toast('Source content saved');}
+     catch(e){status.textContent=e.message||'Fetch failed';}finally{fetchBtn.disabled=false;fetchBtn.textContent='Fetch';}
+    });row.append(fetchBtn);
+   }
+   box.append(row);
+  });
+  if(!(d.entries||[]).length)box.textContent='No registered sources yet.';
+ }catch(e){status.textContent=e.message||'Registry unavailable';}
+}
+async function changeRegistryStatus(id,status){
+ const note=$('#registryStatus');note.textContent='Updating source…';
+ try{const r=await fetch('/api/sources/registry/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Update failed');note.textContent='Source status: '+status;await refreshRegistry();}
+ catch(e){note.textContent=e.message||'Status update failed';}
+}
+$('#registryForm').addEventListener('submit',async e=>{
+ e.preventDefault();const note=$('#registryStatus');
+ const payload={name:$('#registryName').value.trim(),canonical_url:$('#registryUrl').value.trim(),category:$('#registryCategory').value.trim()};
+ try{const r=await fetch('/api/sources/registry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not add source');note.textContent=d.duplicate?'Source already exists.': 'Added for review: '+d.entry.name;$('#registryName').value='';$('#registryUrl').value='';await refreshRegistry();}
+ catch(e){note.textContent=e.message||'Could not add source';}
+});
+$('#registryRefresh').addEventListener('click',refreshRegistry);
+loadSourceCatalog();refreshSourceStatus();refreshRegistry();
 const dictInput=$('#dictWord');
 async function searchDictionary(){
   const q=dictInput.value;
