@@ -7,6 +7,22 @@ function hostAllowed(host, allowlist) {
   return allowlist.some(allowed => host === allowed || host.endsWith("." + allowed));
 }
 
+export function extractReadableText(body, contentType = "") {
+  const type = String(contentType).toLowerCase();
+  if (type.includes("json")) return String(body).slice(0, 1_000_000);
+  return String(body)
+    .replace(/<!--[\\s\\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi, " ")
+    .replace(/<\\/(p|div|article|section|li|h[1-6]|br|tr|td|th|item|entry|title|summary|description)>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
+    .replace(/\\s+/g, " ").trim().slice(0, 1_000_000);
+}
+
 export async function fetchRegisteredSource(entry, options = {}) {
   if (!entry || entry.status !== "active") throw new Error("Only active sources may be fetched");
   const url = new URL(entry.canonical_url);
@@ -58,7 +74,8 @@ export async function fetchRegisteredSource(entry, options = {}) {
     content_bytes: bytes.byteLength,
     sha256: createHash("sha256").update(bytes).digest("hex"),
     verification_status: "unverified",
-    content: body
+    content: extractReadableText(body, type),
+    raw_content: body,
   };
 }
 
