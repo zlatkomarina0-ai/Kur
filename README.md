@@ -83,6 +83,12 @@ The dictionary endpoints are available while Kur is running:
 
 The dictionary is a local lookup and memory layer. It does **not** replace the tokenizer bundled with Muse Glimmer/Spark and does not train or alter model weights. The dashboard includes a basic word-entry and prefix-search panel. The automated tests are included; run `npm test` locally to execute them. Runtime behavior has not yet been verified in this environment.
 
+## Curated source catalog and dashboard
+
+The dashboard reads `config/kur-source-catalog.json` through `GET /api/sources/catalog`. It groups approved reference sites into AI companies/models, sports results, F1/football news, sports-betting information, and sports-analysis video pages. Users can filter categories and open source links.
+
+A catalog entry is a reference, not proof that Kur can automatically extract its content. The current RSS collector remains limited to the approved Node.js and GitHub feeds described below. Sports scores and bookmaker odds need a working data provider/API and appropriate credentials; this catalog does not imply live scores or live odds are connected. The dashboard's Sync button triggers the existing RSS collector only.
+
 ## Automatic public-source collection
 
 Kur can periodically collect titles and short summaries from two pre-approved official software feeds: the Node.js blog and GitHub Changelog. It does not read private chats or scrape other users. New records are saved as `external_knowledge` with status `unverified`; collection is not the same as fact-checking or model training.
