@@ -34,7 +34,7 @@ export async function findExternalKnowledgeByHash(sha256) {
     if (error.code === "ENOENT") return null;
     throw error;
   }
-  const rows = raw.split("\\n");
+  const rows = raw.split("\n");
   for (let i = rows.length - 1; i >= 0; i--) {
     if (!rows[i]) continue;
     try {
