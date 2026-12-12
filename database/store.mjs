@@ -8,6 +8,25 @@ const MAX_BYTES = MAX_GB * 1024 ** 3;
 
 await mkdir(DATA_DIR, { recursive: true });
 
+function redact(value) {
+  if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === "object") {
+    const clean = {};
+    for (const [key, item] of Object.entries(value)) {
+      clean[key] = /api[-_]?key|authorization|password|secret|access[-_]?token|refresh[-_]?token/i.test(key)
+        ? "[REDACTED]"
+        : redact(item);
+    }
+    return clean;
+  }
+  if (typeof value === "string") {
+    return value
+      .replace(/Bearer\\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+      .replace(/sk-[A-Za-z0-9_-]{12,}/g, "[REDACTED_API_KEY]");
+  }
+  return value;
+}
+
 export async function saveRecord(record) {
   const row = JSON.stringify({
     id: crypto.randomUUID(),
