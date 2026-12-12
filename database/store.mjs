@@ -1,4 +1,4 @@
-import { appendFile, mkdir, stat } from "node:fs/promises";
+import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 const DATA_DIR = path.resolve(process.env.KUR_DATA_DIR || "./data");
@@ -27,7 +27,31 @@ function redact(value) {
   return value;
 }
 
+export async function findExternalKnowledgeByHash(sha256) {
+  if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(sha256)) return null;
+  let raw = "";
+  try { raw = await readFile(DB_FILE, "utf8"); } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+  const rows = raw.split("\\n");
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (!rows[i]) continue;
+    try {
+      const row = JSON.parse(rows[i]);
+      if (row.type === "external_knowledge" && row.sha256 === sha256) {
+        return { id: row.id, source_id: row.source_id, source_url: row.source_url, title: row.title, saved_at: row.saved_at };
+      }
+    } catch {}
+  }
+  return null;
+}
+
 export async function saveRecord(record) {
+  if (record?.type === "external_knowledge" && record.sha256) {
+    const existing = await findExternalKnowledgeByHash(record.sha256);
+    if (existing) return { saved: false, duplicate: true, id: existing.id, existing };
+  }
   const row = JSON.stringify({
     id: crypto.randomUUID(),
     saved_at: new Date().toISOString(),
