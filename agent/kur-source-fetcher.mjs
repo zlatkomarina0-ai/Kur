@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import net from "node:net";
+import { requestHttpsPinned } from "./kur-pinned-https.mjs";
 
 const DEFAULT_HOSTS = ["nodejs.org", "github.blog"];
 const ALLOWED_TYPES = /^(text\/(plain|html|xml|rss|atom)|application\/(rss\+xml|atom\+xml|xml|json|ld\+json))(;|$)/i;
@@ -39,12 +40,13 @@ function isPublicAddress(address) {
   return false;
 }
 
-async function assertPublicDnsResolution(hostname, lookup = dnsLookup) {
+async function resolvePublicAddresses(hostname, lookup = dnsLookup) {
   const addresses = await lookup(hostname, { all: true, verbatim: true });
   if (!Array.isArray(addresses) || addresses.length === 0 ||
-      addresses.some(item => !item || !isPublicAddress(item.address))) {
+      addresses.some(item => !item || !isPublicAddress(item.address) || ![4, 6].includes(item.family))) {
     throw new Error("Source hostname resolves to a non-public or invalid IP address");
   }
+  return addresses;
 }
 
 export function extractReadableText(body, contentType = "") {
@@ -111,38 +113,19 @@ export async function fetchRegisteredSource(entry, options = {}) {
   const configured = options.allowedHosts || (process.env.KUR_FETCH_ALLOWED_HOSTS || DEFAULT_HOSTS.join(",")).split(",");
   const allowlist = configured.map(host => String(host).trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
   if (!hostAllowed(url.hostname, allowlist)) throw new Error("Source host is not on Kur's fetch allowlist");
-  await assertPublicDnsResolution(url.hostname, options.lookup || dnsLookup);
   const timeoutMs = Math.min(15000, Math.max(1000, options.timeoutMs || 8000));
   const maxBytes = Math.min(1024 * 1024, Math.max(1024, options.maxBytes || 1024 * 1024));
-  const response = await fetch(url, {
-    redirect: "error",
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: { "User-Agent": "KurSourceFetcher/1.0 (+user-approved-source-registry)", "Accept": "text/html, text/plain, application/json, application/xml, application/rss+xml, application/atom+xml" }
-  });
-  if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
-  const type = response.headers.get("content-type") || "";
+  const addresses = await resolvePublicAddresses(url.hostname, options.lookup || dnsLookup);
+  // Pin the connection to a validated DNS result to prevent a second DNS lookup
+  // from rebinding the hostname between validation and the HTTPS connection.
+  const address = addresses[0];
+  const response = await (options.requestPinned || requestHttpsPinned)(url, address.address, address.family, { timeoutMs, maxBytes });
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error(`Source returned HTTP ${response.statusCode}`);
+  const type = response.headers["content-type"] || "";
   if (!ALLOWED_TYPES.test(type)) throw new Error("Unsupported source content type");
-  const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > maxBytes) throw new Error("Source response exceeds the size limit");
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("Source returned an empty response stream");
-  const chunks = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) {
-        await reader.cancel();
-        throw new Error("Source response exceeds the size limit");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = Buffer.concat(chunks.map(chunk => Buffer.from(chunk)));
+  const bytes = response.body;
+  if (!Buffer.isBuffer(bytes) || bytes.length === 0) throw new Error("Source returned an empty response");
+  if (bytes.byteLength > maxBytes) throw new Error("Source response exceeds the size limit");
   const body = bytes.toString("utf8");
   const metadata = extractDocumentMetadata(body, type);
   return {
