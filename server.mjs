@@ -90,7 +90,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 400, { error: error.message || "Could not add source" });
     }
   }
-  const sourceFetchMatch = url.pathname.match(/^\\/api\\/sources\\/registry\\/([^/]+)\\/fetch$/);
+  const sourceFetchMatch = url.pathname.match(/^\/api\/sources\/registry\/([^/]+)\/fetch$/);
   if (sourceFetchMatch && req.method === "POST") {
     try {
       await getSourceRegistry();
