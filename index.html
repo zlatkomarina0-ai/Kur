@@ -56,6 +56,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}.s
     </div>
     <div class="rightstack">
       <section class="panel"><div class="panelhead"><h2>System activity</h2><span>LIVE UI</span></div><div class="activity" id="activity"><div class="activityitem"><div class="activityicon">✓</div><div><strong>Workspace initialized</strong><small>Dashboard loaded in browser</small></div></div><div class="activityitem"><div class="activityicon">⌁</div><div><strong>Provider not configured</strong><small>Chat currently uses demo mode</small></div></div><div class="activityitem"><div class="activityicon">🔒</div><div><strong>Key-safe architecture</strong><small>API keys belong on the server</small></div></div></div></section>
+      <section class="panel"><div class="panelhead"><h2>Allowed source lists</h2><span id="sourceCount">LOADING</span></div>
+        <p style="font-size:11px;color:var(--muted);margin:-5px 0 12px">Kur only uses sources listed in its catalog. A catalog entry is not automatically an active connector.</p>
+        <select id="sourceCategory" aria-label="Source category" style="width:100%;border:1px solid var(--line);background:#0b1220;color:var(--text);border-radius:9px;padding:10px;margin-bottom:10px">
+          <option value="">All categories</option>
+        </select>
+        <div class="dictresults" id="sourceResults" aria-live="polite"></div>
+        <div class="settingrow"><div><strong>RSS collector</strong><small id="sourceSyncStatus">Checking configured feeds…</small></div><button class="button secondary" id="sourceSyncBtn" type="button">Sync</button></div>
+      </section>
       <section class="panel"><div class="panelhead"><h2>Kur Dictionary</h2><span>LOCAL LEARNING</span></div>
         <form class="dictionaryform" id="dictionaryForm">
           <input id="dictWord" autocomplete="off" placeholder="Type a word or prefix: M → MA → MAK" required>
@@ -88,6 +96,55 @@ async function sendPrompt(prompt){if(!prompt.trim())return;addMessage(prompt,'us
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();sendPrompt($('#prompt').value)});$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chatForm').requestSubmit()}});
 $$('.model').forEach(btn=>btn.addEventListener('click',()=>{selectedModel=btn.dataset.model;$$('.model').forEach(b=>b.classList.toggle('selected',b===btn));$('#activeModelLabel').textContent=modelNames[selectedModel];toast('Selected '+modelNames[selectedModel])}));
 $$('.nav button').forEach(btn=>btn.addEventListener('click',()=>{ $$('.nav button').forEach(b=>b.classList.toggle('active',b===btn));const p=btn.dataset.page;$('#crumb').textContent=btn.textContent.trim();if(p==='chat')$('#chatPanel').scrollIntoView({behavior:'smooth',block:'center'});if(p==='models')$('#modelsPanel').scrollIntoView({behavior:'smooth',block:'center'});if(p==='memory')toast('Knowledge base is planned for the next build phase');if(p==='hub')window.scrollTo({top:0,behavior:'smooth'})}));
+async function loadSourceCatalog(){
+  const box=$('#sourceResults'), select=$('#sourceCategory');
+  try {
+    const response=await fetch('/api/sources/catalog');
+    if(!response.ok) throw new Error('Catalog request failed');
+    const catalog=await response.json();
+    const categories=catalog.categories||[];
+    $('#sourceCount').textContent=categories.reduce((n,c)=>n+(c.sources||[]).length,0)+' SOURCES';
+    select.replaceChildren(new Option('All categories',''));
+    categories.forEach(category=>select.add(new Option(category.title,category.id)));
+    function render(){
+      const chosen=select.value;
+      box.replaceChildren();
+      categories.filter(c=>!chosen||c.id===chosen).forEach(category=>{
+        const heading=document.createElement('div');heading.style.cssText='font-size:11px;font-weight:800;color:var(--cyan);margin:8px 0 4px';heading.textContent=category.title;box.append(heading);
+        (category.sources||[]).forEach(source=>{
+          const row=document.createElement('div');row.className='dictitem';
+          const info=document.createElement('div');info.style.cssText='min-width:0;overflow-wrap:anywhere';
+          const name=document.createElement('strong');name.textContent=source.name;name.style.display='block';
+          const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.url;link.style.cssText='display:block;color:var(--cyan);font-size:10px;overflow-wrap:anywhere';
+          info.append(name,link);
+          const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>window.open(source.url,'_blank','noopener,noreferrer'));
+          row.append(info,open);box.append(row);
+          if(source.note){const note=document.createElement('small');note.style.cssText='display:block;color:var(--muted);font-size:10px;padding:3px 8px 8px';note.textContent=source.note;box.append(note)}
+        });
+      });
+    }
+    select.addEventListener('change',render);
+    render();
+  } catch { $('#sourceCount').textContent='UNAVAILABLE';box.textContent='Start Kur server to load the source catalog.'; }
+}
+async function refreshSourceStatus(){
+  try{
+    const r=await fetch('/api/sources/status');const d=await r.json();
+    const allowed=(d.feeds||[]).filter(f=>f.allowed).length;
+    $('#sourceSyncStatus').textContent=allowed+' approved RSS feeds · '+(d.automatic_sync?'automatic every '+d.interval_hours+'h':'automatic sync disabled');
+  }catch{$('#sourceSyncStatus').textContent='RSS status unavailable';}
+}
+$('#sourceSyncBtn').addEventListener('click',async()=>{
+  const btn=$('#sourceSyncBtn'),status=$('#sourceSyncStatus');btn.disabled=true;btn.textContent='Syncing…';
+  try{
+    const r=await fetch('/api/sources/sync',{method:'POST'});const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Sync failed');
+    status.textContent=(d.results||[]).map(x=>x.status==='ok'?x.saved+' new from '+x.feed:x.feed+': '+(x.error||'error')).join(' · ')||'No feeds configured';
+    toast('RSS sync finished');
+  }catch(error){status.textContent=error.message||'RSS sync failed';}
+  finally{btn.disabled=false;btn.textContent='Sync';}
+});
+loadSourceCatalog();refreshSourceStatus();
 const dictInput=$('#dictWord');
 async function searchDictionary(){
   const q=dictInput.value;
