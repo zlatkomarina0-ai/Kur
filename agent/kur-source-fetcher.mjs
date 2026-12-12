@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
 import net from "node:net";
 
 const DEFAULT_HOSTS = ["nodejs.org", "github.blog"];
@@ -7,6 +8,43 @@ const ALLOWED_TYPES = /^(text\/(plain|html|xml|rss|atom)|application\/(rss\+xml|
 function hostAllowed(host, allowlist) {
   const normalized = String(host || "").toLowerCase().replace(/\.$/, "");
   return allowlist.some(value => normalized === String(value).trim().toLowerCase().replace(/\.$/, ""));
+}
+
+function isPublicAddress(address) {
+  const family = net.isIP(address);
+  if (family === 4) {
+    const octets = address.split(".").map(Number);
+    const [a, b, c] = octets;
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 0 && c === 0) return false;
+    if (a === 192 && b === 0 && c === 2) return false;
+    if (a === 192 && b === 88 && c === 99) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 198 && (b === 18 || b === 19)) return false;
+    if (a === 198 && b === 51 && c === 100) return false;
+    if (a === 203 && b === 0 && c === 113) return false;
+    return true;
+  }
+  if (family === 6) {
+    const normalized = address.toLowerCase();
+    // Only accept global-unicast 2000::/3; reject mapped, loopback, link-local,
+    // unique-local, multicast, and other special-use IPv6 ranges.
+    if (!/^2[0-9a-f]{3}:/.test(normalized) && !/^3[0-9a-f]{3}:/.test(normalized)) return false;
+    if (normalized.startsWith("2001:db8:")) return false;
+    return true;
+  }
+  return false;
+}
+
+async function assertPublicDnsResolution(hostname, lookup = dnsLookup) {
+  const addresses = await lookup(hostname, { all: true, verbatim: true });
+  if (!Array.isArray(addresses) || addresses.length === 0 ||
+      addresses.some(item => !item || !isPublicAddress(item.address))) {
+    throw new Error("Source hostname resolves to a non-public or invalid IP address");
+  }
 }
 
 export function extractReadableText(body, contentType = "") {
@@ -73,6 +111,7 @@ export async function fetchRegisteredSource(entry, options = {}) {
   const configured = options.allowedHosts || (process.env.KUR_FETCH_ALLOWED_HOSTS || DEFAULT_HOSTS.join(",")).split(",");
   const allowlist = configured.map(host => String(host).trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
   if (!hostAllowed(url.hostname, allowlist)) throw new Error("Source host is not on Kur's fetch allowlist");
+  await assertPublicDnsResolution(url.hostname, options.lookup || dnsLookup);
   const timeoutMs = Math.min(15000, Math.max(1000, options.timeoutMs || 8000));
   const maxBytes = Math.min(1024 * 1024, Math.max(1024, options.maxBytes || 1024 * 1024));
   const response = await fetch(url, {
