@@ -6,6 +6,7 @@ import { saveRecord, getDatabaseStatus } from "./database/store.mjs";
 import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
 import { KurTokenizer } from "./agent/kur-tokenizer.mjs";
 import { sourceStatus, syncSources } from "./agent/kur-sources.mjs";
+import { KurSourceRegistry } from "./agent/kur-source-registry.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -15,6 +16,12 @@ const BASE_URL = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").re
 const MODEL = process.env.OPENAI_MODEL || "";
 const MAX_BODY = 64 * 1024;
 const dictionary = new KurTokenizer(process.env.KUR_DICTIONARY_PATH || "./data/kur-dictionary.json");
+const sourceRegistry = new KurSourceRegistry();
+let registryReady;
+function getSourceRegistry() {
+  if (!registryReady) registryReady = sourceRegistry.load();
+  return registryReady;
+}
 let dictionaryReady;
 function getDictionary() {
   if (!dictionaryReady) dictionaryReady = dictionary.load();
@@ -51,6 +58,49 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       console.error("Source catalog read failed:", error.message);
       return json(res, 500, { error: "Could not read source catalog" });
+    }
+  }
+  if (url.pathname === "/api/sources/registry" && req.method === "GET") {
+    try {
+      await getSourceRegistry();
+      const limitValue = Number(url.searchParams.get("limit") || 50);
+      const offsetValue = Number(url.searchParams.get("offset") || 0);
+      const limit = Number.isFinite(limitValue) ? Math.trunc(limitValue) : 50;
+      const offset = Number.isFinite(offsetValue) ? Math.trunc(offsetValue) : 0;
+      const status = url.searchParams.get("status") || undefined;
+      const category = url.searchParams.get("category") || undefined;
+      if (status && !["discovered", "pending_review", "approved", "active", "paused", "rejected", "failed"].includes(status)) {
+        return json(res, 400, { error: "Unsupported source status" });
+      }
+      return json(res, 200, { ...sourceRegistry.list({ limit, offset, status, category }), stats: sourceRegistry.stats() });
+    } catch (error) {
+      console.error("Source registry read failed:", error.message);
+      return json(res, 500, { error: "Could not read source registry" });
+    }
+  }
+  if (url.pathname === "/api/sources/registry" && req.method === "POST") {
+    let body;
+    try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
+    try {
+      await getSourceRegistry();
+      const result = await sourceRegistry.add(body);
+      return json(res, result.created ? 201 : 200, result);
+    } catch (error) {
+      return json(res, 400, { error: error.message || "Could not add source" });
+    }
+  }
+  const sourceStatusMatch = url.pathname.match(/^\/api\/sources\/registry\/([^/]+)$/);
+  if (sourceStatusMatch && req.method === "PATCH") {
+    let body;
+    try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
+    if (!body || typeof body.status !== "string") return json(res, 400, { error: "status is required" });
+    try {
+      await getSourceRegistry();
+      const entry = await sourceRegistry.setStatus(decodeURIComponent(sourceStatusMatch[1]), body.status);
+      if (!entry) return json(res, 404, { error: "Source not found" });
+      return json(res, 200, { updated: true, entry, stats: sourceRegistry.stats() });
+    } catch (error) {
+      return json(res, 400, { error: error.message || "Could not update source status" });
     }
   }
   if (req.method === "GET" && url.pathname === "/api/sources/status") {
