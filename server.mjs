@@ -7,6 +7,7 @@ import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
 import { KurTokenizer } from "./agent/kur-tokenizer.mjs";
 import { sourceStatus, syncSources } from "./agent/kur-sources.mjs";
 import { KurSourceRegistry } from "./agent/kur-source-registry.mjs";
+import { fetchRegisteredSource } from "./agent/kur-source-fetcher.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
