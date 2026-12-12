@@ -7,6 +7,7 @@ import { runLocalAgent, localModelStatus } from "./agent/kur-core.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.KUR_HOST || "127.0.0.1";
 const API_KEY = process.env.OPENAI_API_KEY || "";
 const BASE_URL = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
 const MODEL = process.env.OPENAI_MODEL || "";
@@ -135,7 +136,7 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("Not found");
 });
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Kur Hub running on port ${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Kur Hub running at http://${HOST}:${PORT}`);
   console.log(process.env.KUR_MODE === "provider" ? (API_KEY && MODEL ? `Provider configured: ${MODEL}` : "Provider mode enabled but not configured") : "Local-first mode: expects a model server on http://127.0.0.1:8080");
 });
