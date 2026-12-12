@@ -55,9 +55,10 @@ async function saveRecordUnlocked(record) {
   // Redact secrets before serialization so credentials never enter the persistent knowledge base.
   const safeRecord = redact(record);
   const row = JSON.stringify({
+    ...safeRecord,
+    // Storage-owned metadata must not be overwritten by caller-supplied fields.
     id: crypto.randomUUID(),
-    saved_at: new Date().toISOString(),
-    ...safeRecord
+    saved_at: new Date().toISOString()
   }) + "\n";
 
   let currentSize = 0;
