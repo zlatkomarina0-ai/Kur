@@ -100,7 +100,8 @@ const server = http.createServer(async (req, res) => {
       const saved = await saveRecord(record);
       return json(res, 200, {
         fetched: true,
-        saved: true,
+        saved: saved.saved,
+        duplicate: Boolean(saved.duplicate),
         record_id: saved.id,
         source_id: entry.id,
         source_url: record.source_url,
