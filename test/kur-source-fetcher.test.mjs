@@ -21,7 +21,7 @@ test("fetcher requires active status and a host on the allowlist", async () => {
 });
 
 test("fetcher records a bounded response with hash and unverified provenance", async () => {
-  const requestPinned = async () => ({ status: 200, headers: { "content-type": "application/atom+xml; charset=utf-8" }, bytes: Buffer.from("<feed>hello</feed>") });
+  const requestPinned = async () => ({ statusCode: 200, headers: { "content-type": "application/atom+xml; charset=utf-8" }, body: Buffer.from("<feed>hello</feed>") });
   const record = await fetchRegisteredSource(active, { allowedHosts: ["nodejs.org"], lookup: publicLookup, requestPinned });
   assert.equal(record.type, "external_knowledge");
   assert.equal(record.verification_status, "unverified");
