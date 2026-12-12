@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchRegisteredSource, isSourceHostAllowed, extractReadableText } from "../agent/kur-source-fetcher.mjs";
+import { fetchRegisteredSource, isSourceHostAllowed, extractReadableText, extractDocumentMetadata } from "../agent/kur-source-fetcher.mjs";
 
 const active = {
   id: "source-1",
@@ -29,6 +29,8 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     assert.equal(record.type, "external_knowledge");
     assert.equal(record.verification_status, "unverified");
     assert.equal(record.content, "hello");
+    assert.equal(record.title, "Node.js Blog");
+    assert.equal(record.published, "");
     assert.equal(record.raw_content, "<feed>hello</feed>");
     assert.equal(record.content_bytes, Buffer.byteLength(record.raw_content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
@@ -55,4 +57,20 @@ test("readable text extraction removes scripts and markup without executing cont
   const html = '<html><head><style>hidden</style><script>alert(1)</script></head><body><h1>News &amp; Results</h1><p>Team wins &#49;–0</p></body></html>';
   assert.equal(extractReadableText(html, "text/html"), "News & Results Team wins 1–0");
   assert.equal(extractReadableText('{"score": "1-0"}', "application/json"), '{"score": "1-0"}');
+});
+
+test("metadata extraction captures page titles and valid publication dates", () => {
+  const html = '<html><head><title>Fallback title</title><meta property="og:title" content="Match Report &amp; Results"><meta property="article:published_time" content="2026-12-10T12:30:00Z"></head><body></body></html>';
+  assert.deepEqual(extractDocumentMetadata(html, "text/html"), {
+    title: "Match Report & Results",
+    published: "2026-12-10T12:30:00.000Z"
+  });
+  assert.deepEqual(extractDocumentMetadata("<entry><title>Race Update</title><published>not-a-date</published></entry>", "application/atom+xml"), {
+    title: "Race Update",
+    published: ""
+  });
+  assert.deepEqual(extractDocumentMetadata('{"headline":"Final score","datePublished":"2026-12-10"}', "application/json"), {
+    title: "Final score",
+    published: "2026-12-10T00:00:00.000Z"
+  });
 });
