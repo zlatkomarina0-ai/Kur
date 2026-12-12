@@ -31,6 +31,8 @@ test("fetcher records a bounded response with hash and unverified provenance", a
     assert.equal(record.content, "hello");
     assert.equal(record.title, "Node.js Blog");
     assert.equal(record.published, "");
+    assert.equal(record.title, "Node.js Blog");
+    assert.equal(record.published, "");
     assert.equal(record.raw_content, "<feed>hello</feed>");
     assert.equal(record.content_bytes, Buffer.byteLength(record.raw_content));
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
@@ -72,5 +74,21 @@ test("metadata extraction captures page titles and valid publication dates", () 
   assert.deepEqual(extractDocumentMetadata('{"headline":"Final score","datePublished":"2026-12-10"}', "application/json"), {
     title: "Final score",
     published: "2026-12-10T00:00:00.000Z"
+  });
+});
+
+test("source metadata extracts feed title and normalizes publication date", () => {
+  const atom = `<feed><title>Kur &amp; AI News</title><entry><published>2026-12-10T08:30:00Z</published></entry></feed>`;
+  assert.deepEqual(extractSourceMetadata(atom, "application/atom+xml", "Fallback"), {
+    title: "Kur & AI News",
+    published: "2026-12-10T08:30:00.000Z"
+  });
+  assert.deepEqual(extractSourceMetadata('{"headline":"Match result","datePublished":"2026-12-11"}', "application/json", "Fallback"), {
+    title: "Match result",
+    published: "2026-12-11T00:00:00.000Z"
+  });
+  assert.deepEqual(extractSourceMetadata("<feed><title>Untitled</title></feed>", "application/xml", "Fallback"), {
+    title: "Untitled",
+    published: ""
   });
 });
