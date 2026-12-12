@@ -90,6 +90,31 @@ const server = http.createServer(async (req, res) => {
       return json(res, 400, { error: error.message || "Could not add source" });
     }
   }
+  const sourceFetchMatch = url.pathname.match(/^\\/api\\/sources\\/registry\\/([^/]+)\\/fetch$/);
+  if (sourceFetchMatch && req.method === "POST") {
+    try {
+      await getSourceRegistry();
+      const entry = sourceRegistry.getById(decodeURIComponent(sourceFetchMatch[1]));
+      if (!entry) return json(res, 404, { error: "Source not found" });
+      const record = await fetchRegisteredSource(entry);
+      const saved = await saveRecord(record);
+      return json(res, 200, {
+        fetched: true,
+        saved: true,
+        record_id: saved.id,
+        source_id: entry.id,
+        source_url: record.source_url,
+        retrieved_at: record.retrieved_at,
+        content_bytes: record.content_bytes,
+        sha256: record.sha256,
+        verification_status: record.verification_status
+      });
+    } catch (error) {
+      const message = error.code === "KUR_STORAGE_LIMIT" ? error.message : (process.env.KUR_DEBUG === "1" ? error.message : "Source fetch failed; check that it is active, allowlisted, and publicly reachable.");
+      const status = error.code === "KUR_STORAGE_LIMIT" ? 507 : 400;
+      return json(res, status, { error: message });
+    }
+  }
   const sourceStatusMatch = url.pathname.match(/^\/api\/sources\/registry\/([^/]+)$/);
   if (sourceStatusMatch && req.method === "PATCH") {
     let body;
