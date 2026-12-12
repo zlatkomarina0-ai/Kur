@@ -124,3 +124,11 @@ The first registry implementation is now available through the local server. It 
 - `PATCH /api/sources/registry/:id` with JSON `{"status":"approved"}` — apply an allowed status transition.
 
 The registry normalizes URLs, rejects non-HTTPS URLs and obvious local/private IPv4 targets, and deduplicates canonical URLs. Status transitions prevent an unreviewed source from jumping directly to active. These endpoints manage metadata only: they do not fetch registered pages or enable live data feeds. The current server is intended for local use and must not be exposed publicly without authentication and access controls.
+
+### Controlled source fetching
+
+The registry fetch endpoint is manual and only accepts entries whose status is `active`:
+`POST /api/sources/registry/:id/fetch`. New entries must first pass `pending_review -> approved -> active`.
+Fetched content is stored as an `external_knowledge` record in the local JSONL database with its source URL, retrieval timestamp, byte count, SHA-256 digest, and `verification_status: unverified`. A successful fetch does not mean the content is fact-checked or trusted, and the fetcher does not execute retrieved content.
+
+By default, fetches are restricted to `nodejs.org` and `github.blog`. Set `KUR_FETCH_ALLOWED_HOSTS` to a comma-separated list of additional hostnames only after reviewing them. Requests use HTTPS, reject redirects, cap responses at 1 MiB and time out after 8 seconds (maximum 15 seconds). Only text/HTML/XML/RSS/Atom/JSON content types are accepted. Keep the server bound to localhost unless authentication and access controls are configured; the registry API is not an internet-facing service.
