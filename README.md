@@ -100,3 +100,16 @@ Kur can periodically collect titles and short summaries from two pre-approved of
 - `KUR_SOURCE_FEEDS` can select feed URLs, separated by commas, but the current security allowlist accepts only HTTPS feeds hosted on `nodejs.org` or `github.blog`.
 
 The collector limits response size, uses a timeout, rejects redirects, and does not execute feed content. Retrieved items are stored locally for later search. It does not change Muse model weights. This initial collector and its parsing behavior still need local tests before being treated as production-ready.
+
+## Scaling the source registry toward 100,000 sources
+
+`config/kur-source-registry-policy.json` defines the target registry capacity and safe growth rules. The target is **100,000 registered sources**, not a claim that 100,000 sources are currently connected or verified.
+
+The policy separates discovery from approval and ingestion:
+- Newly discovered sources must be reviewed before Kur fetches them.
+- Each source has a lifecycle status, canonical URL, category, and provenance metadata.
+- Duplicate URLs are normalized and deduplicated; new content starts as `unverified`.
+- HTTPS-only access, timeouts, response-size limits, per-host rate limits, and redirect/private-network protections are required for future connectors.
+- API credentials must stay outside Git. Data-provider subscriptions and rate limits must be respected.
+
+A registry of this size should eventually use paginated storage, a queue, and bounded worker pools rather than fetching every source at once. The policy is groundwork only: the current dashboard catalog and RSS collector have **not** yet become a 100,000-source ingestion system.
