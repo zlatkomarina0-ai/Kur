@@ -219,7 +219,7 @@ export async function syncGoogleSources({ maxEmails = 25, maxDriveFiles = 25, qu
           to: headers.to || "", date: headers.date || "", thread_id: message.threadId || "",
           content: ("Subject: " + (headers.subject || "") + "\nFrom: " + (headers.from || "") + "\nDate: " + (headers.date || "") + "\n\n" + content).slice(0, 14000),
           retrieved_at: new Date().toISOString(), verification_status: "unverified",
-          content_sha256: createHash("sha256").update(String(message.id) + "\n" + content).digest("hex")
+          sha256: createHash("sha256").update(String(message.id) + "\n" + content).digest("hex")
         };
         const saved = await saveRecord(record);
         if (saved.saved) result.gmail.saved++; else if (saved.duplicate) result.gmail.duplicates++;
@@ -249,7 +249,7 @@ export async function syncGoogleSources({ maxEmails = 25, maxDriveFiles = 25, qu
           title: file.name || "(untitled file)", mime_type: file.mimeType,
           modified_at: file.modifiedTime || "", description: file.description || "",
           content, retrieved_at: new Date().toISOString(), verification_status: "unverified",
-          content_sha256: createHash("sha256").update(String(file.id) + "\n" + content).digest("hex")
+          sha256: createHash("sha256").update(String(file.id) + "\n" + content).digest("hex")
         };
         const saved = await saveRecord(record);
         if (saved.saved) result.drive.saved++; else if (saved.duplicate) result.drive.duplicates++;
