@@ -263,7 +263,7 @@ export async function syncGoogleSources({ maxEmails = 25, maxDriveFiles = 25, qu
 export async function disconnectGoogle() {
   const tokens = await readTokens().catch(() => null);
   if (tokens?.access_token) {
-    await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(tokens.access_token), { method: "POST", signal: AbortSignal.timeout(5000) }).catch(() => {});
+    await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(tokens.refresh_token || tokens.access_token), { method: "POST", signal: AbortSignal.timeout(5000) }).catch(() => {});
   }
   await import("node:fs/promises").then(({ unlink }) => unlink(TOKEN_FILE)).catch(error => { if (error.code !== "ENOENT") throw error; });
   return { connected: false, token_deleted: true };
