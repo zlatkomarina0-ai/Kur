@@ -1,239 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="mk">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1020">
-<title>Kur — Copilot Hub</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f8f7"><title>SKOLKA META HERMETIK</title>
 <style>
-:root{color-scheme:dark;--bg:#090d18;--panel:#101727;--panel2:#151e31;--line:#263249;--muted:#8e9bb4;--text:#edf2ff;--accent:#8b7cff;--cyan:#57d9e8;--green:#52d6a0;--radius:18px}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#25234f 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);padding:22px 16px;background:#0b1120d9;display:flex;flex-direction:column;gap:24px}.brand{display:flex;gap:11px;align-items:center;padding:2px 8px}.logo{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--cyan));color:#090d18;font-weight:900;font-size:20px;box-shadow:0 8px 30px #766cff40}.brand strong{display:block;font-size:16px;letter-spacing:.2px}.brand small{color:var(--muted);font-size:11px}.navlabel{font-size:10px;color:#75829d;letter-spacing:1.5px;font-weight:800;padding:0 10px;margin-bottom:8px}.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;text-align:left;padding:11px 12px;border-radius:11px;color:#aab5ca;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:#1b2540;border-color:#303d5b;color:#fff}.nav .ico{width:18px;text-align:center;color:#a99cff}.sidebottom{margin-top:auto;display:grid;gap:12px}.statusbox{border:1px solid var(--line);background:#111a2b;padding:13px;border-radius:14px}.statusrow{display:flex;justify-content:space-between;align-items:center;font-size:12px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 12px #52d6a088}.statusbox p{margin:8px 0 0;color:var(--muted);font-size:11px}.profile{display:flex;gap:10px;align-items:center;padding:5px 8px}.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#293655;color:#d9d3ff;font-weight:700}.profile small{display:block;color:var(--muted);font-size:11px}.main{min-width:0;padding:24px clamp(16px,3vw,42px) 30px}.topbar{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:28px}.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text);font-weight:600}.topactions{display:flex;gap:9px;align-items:center}.chip{border:1px solid var(--line);background:#111a2b;border-radius:999px;padding:7px 11px;font-size:11px;color:#b7c4dc}.button{border:1px solid #3c3d6a;background:#28254d;border-radius:10px;padding:9px 13px;font-size:12px}.button:hover{filter:brightness(1.15)}.button.secondary{background:#111a2b;border-color:var(--line)}.hero{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:24px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:2px;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(27px,3vw,40px);line-height:1.1;letter-spacing:-1.3px;margin:8px 0 10px}.hero p{margin:0;color:var(--muted);max-width:610px;font-size:13px}.hero-mark{width:100px;height:100px;border-radius:30px;border:1px solid #37365f;background:linear-gradient(145deg,#242249,#101c2b);display:grid;place-items:center;font-size:36px;color:var(--cyan);box-shadow:inset 0 0 30px #8b7cff12;flex-shrink:0}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:22px}.metric,.panel{background:linear-gradient(145deg,#121b2c,#0e1524);border:1px solid var(--line);border-radius:var(--radius)}.metric{padding:16px 17px}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.metric-icon{color:var(--cyan)}.metric strong{display:block;font-size:23px;margin:8px 0 3px;letter-spacing:-.5px}.metric small{color:#8492ac;font-size:10px}.content{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:18px;align-items:start}.panel{padding:18px;min-width:0}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}.panelhead h2{font-size:14px;margin:0}.panelhead span{font-size:10px;color:var(--muted)}.modelgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.model{border:1px solid var(--line);background:#0d1422;border-radius:13px;padding:14px;text-align:left;min-width:0}.model.selected{border-color:#8b7cff;background:linear-gradient(145deg,#242143,#111a2a);box-shadow:0 0 0 1px #8b7cff20}.modeltop{display:flex;justify-content:space-between;gap:6px;align-items:center}.modelname{font-weight:700;font-size:12px}.modelbadge{font-size:9px;border-radius:5px;padding:3px 6px;background:#20352f;color:var(--green)}.modelbadge.dim{background:#26243e;color:#b9adff}.model p{font-size:10px;line-height:1.5;color:var(--muted);margin:10px 0 0}.modelfoot{display:flex;gap:6px;align-items:center;color:#8b98b2;font-size:9px;margin-top:12px}.chatpanel{margin-top:18px}.chatlog{display:flex;flex-direction:column;gap:13px;min-height:205px;max-height:330px;overflow:auto;padding:2px 2px 14px}.message{display:flex;gap:10px;align-items:flex-start}.message.user{flex-direction:row-reverse}.bubble{max-width:85%;padding:11px 13px;border:1px solid #27334a;background:#131e31;border-radius:5px 14px 14px 14px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:#28234a;border-color:#474078;border-radius:14px 5px 14px 14px}.msgavatar{width:27px;height:27px;flex-shrink:0;display:grid;place-items:center;border-radius:9px;background:#252449;color:var(--cyan);font-size:10px;font-weight:800}.user .msgavatar{background:#263654;color:#e1e8ff}.composer{border:1px solid #34415a;background:#0b1220;border-radius:14px;padding:10px}.composer textarea{display:block;width:100%;resize:vertical;min-height:58px;max-height:150px;background:transparent;color:var(--text);border:0;outline:none;padding:5px;font-size:12px}.composebottom{display:flex;justify-content:space-between;align-items:center;gap:10px}.composebottom small{font-size:10px;color:var(--muted)}.send{border:0;border-radius:10px;background:linear-gradient(110deg,#8b7cff,#5bc9e3);color:#09101d;padding:9px 14px;font-size:11px;font-weight:800}.send:disabled{opacity:.5;cursor:wait}.rightstack{display:grid;gap:18px}.activity{display:grid;gap:16px}.activityitem{display:flex;gap:10px;align-items:flex-start}.activityicon{width:29px;height:29px;border-radius:9px;background:#1d2c3b;display:grid;place-items:center;color:var(--cyan);flex-shrink:0}.activityitem strong{font-size:11px;display:block}.activityitem small{font-size:10px;color:var(--muted)}.settingrow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #202b40}.settingrow:last-child{border-bottom:0}.settingrow strong{font-size:11px;display:block}.settingrow small{font-size:10px;color:var(--muted)}.toggle{width:33px;height:19px;border-radius:99px;background:#343e53;padding:3px;border:0}.toggle:after{content:"";display:block;width:13px;height:13px;background:#dbe3f5;border-radius:50%;transition:transform .15s}.toggle.on{background:#5a4ed1}.toggle.on:after{transform:translateX(14px)}.footnote{font-size:10px;color:#71809b;margin-top:20px;line-height:1.6}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:11px 15px;background:#18263b;border:1px solid #40506b;border-radius:12px;font-size:12px;display:none;z-index:10}.toast.show{display:block}
-.dictionaryform{display:grid;gap:9px}.dictionaryform input{width:100%;border:1px solid var(--line);background:#0b1220;color:var(--text);border-radius:9px;padding:10px;font-size:12px}.dictresults{display:grid;gap:6px;margin-top:12px}.dictitem{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#0b1423;border-radius:9px;padding:8px 10px;font-size:11px}.dictitem button{border:0;background:transparent;color:var(--cyan);font-size:10px}.dictstats{color:var(--muted);font-size:10px;margin-top:8px}@media(max-width:900px){.shell{grid-template-columns:76px minmax(0,1fr)}.sidebar{padding:18px 10px}.brand{padding:0;justify-content:center}.brandtext,.navlabel,.navtext,.statusbox,.profiletext{display:none}.nav button{justify-content:center;padding:12px 5px;font-size:17px}.profile{justify-content:center;padding:0}.content{grid-template-columns:minmax(0,1fr)}.rightstack{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebottom{justify-items:center}}
-@media(max-width:560px){.shell{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:5;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;gap:12px}.brand{justify-content:flex-start}.brandtext{display:block}.navlabel,.navtext,.statusbox,.profile{display:none}.nav{display:flex;gap:3px;margin-left:auto}.nav button{padding:8px 10px}.sidebottom{margin:0;display:block}.main{padding:18px 13px 25px}.topbar{margin-bottom:22px}.topactions .chip{display:none}.hero-mark{width:58px;height:58px;border-radius:18px;font-size:25px}.hero{align-items:center}.metrics{gap:8px}.metric{padding:12px 10px}.metric strong{font-size:19px}.metric small{font-size:9px}.metric-top{font-size:10px}.modelgrid{grid-template-columns:1fr}.rightstack{grid-template-columns:1fr}.panel{padding:14px}.hero p{font-size:12px}}
-</style>
-</head>
-<body>
-<div class="shell">
-<aside class="sidebar">
-  <div class="brand"><div class="logo">K</div><div class="brandtext"><strong>KUR <span style="color:var(--cyan)">HUB</span></strong><small>PERSONAL AI WORKSPACE</small></div></div>
-  <div style="flex:1">
-    <div class="navlabel">WORKSPACE</div>
-    <nav class="nav">
-      <button class="active" data-page="hub"><span class="ico">◈</span><span class="navtext">Overview</span></button>
-      <button data-page="chat"><span class="ico">▤</span><span class="navtext">AI Workspace</span></button>
-      <button data-page="models"><span class="ico">◎</span><span class="navtext">Model lab</span></button>
-      <button data-page="memory"><span class="ico">⌘</span><span class="navtext">Knowledge base</span></button>
-    </nav>
-  </div>
-  <div class="sidebottom">
-    <div class="statusbox"><div class="statusrow"><span><i class="dot"></i>Hub online</span><span>●</span></div><p>Interface running locally in your browser.</p></div>
-    <div class="profile"><div class="avatar">Z</div><div class="profiletext"><strong style="font-size:12px">Workspace owner</strong><small>Private AI lab</small></div></div>
-  </div>
-</aside>
-<main class="main">
-  <div class="topbar"><div class="crumb">Workspace / <b id="crumb">Overview</b></div><div class="topactions"><span class="chip"><i class="dot"></i><span id="connectionLabel">Demo mode</span></span><button class="button secondary" id="clearBtn">New session ↗</button></div></div>
-  <section class="hero"><div><div class="eyebrow">Your models. One workspace.</div><h1>AI Control Center</h1><p>A single place to test models, compare answers, and build a private assistant workflow. Start in demo mode, then connect a compatible API through the secure server.</p></div><div class="hero-mark">✳</div></section>
-  <section class="metrics">
-    <div class="metric"><div class="metric-top"><span>AVAILABLE MODELS</span><span class="metric-icon">◈</span></div><strong id="modelCount">3</strong><small>Selectable workspace profiles</small></div>
-    <div class="metric"><div class="metric-top"><span>MESSAGES THIS SESSION</span><span class="metric-icon">↗</span></div><strong id="messageCount">0</strong><small>Current browser session</small></div>
-    <div class="metric"><div class="metric-top"><span>API CONNECTION</span><span class="metric-icon">⌁</span></div><strong id="apiState" style="font-size:18px">Not set</strong><small id="apiHint">Add server environment variables</small></div>
-  </section>
-  <section class="content">
-    <div>
-      <section class="panel" id="modelsPanel"><div class="panelhead"><h2>Model selector</h2><span>Choose an active profile</span></div>
-        <div class="modelgrid">
-          <button class="model selected" data-model="hub-demo"><div class="modeltop"><span class="modelname">Hub Assistant</span><span class="modelbadge dim">DEFAULT</span></div><p>Workspace assistant for planning, reasoning, and general tasks.</p><div class="modelfoot">◉ Demo response engine</div></button>
-          <button class="model" data-model="muse-spark"><div class="modeltop"><span class="modelname">Muse Spark 1.3</span><span class="modelbadge">PROFILE</span></div><p>Reserved profile for an authorized Muse endpoint. Not connected by default.</p><div class="modelfoot">⌁ Requires provider access</div></button>
-          <button class="model" data-model="glimmer"><div class="modeltop"><span class="modelname">Glimmer</span><span class="modelbadge">PROFILE</span></div><p>Lightweight profile slot for a compatible model or service.</p><div class="modelfoot">⌁ Requires provider access</div></button>
-          <button class="model" data-model="connected"><div class="modeltop"><span class="modelname">Connected API</span><span class="modelbadge dim">CUSTOM</span></div><p>Uses the model configured on the server with an API key kept off the browser.</p><div class="modelfoot">🔒 Server-side credentials</div></button>
-        </div>
-      </section>
-      <section class="panel chatpanel" id="chatPanel"><div class="panelhead"><h2>AI Workspace</h2><span id="activeModelLabel">Hub Assistant · Demo</span></div>
-        <div class="chatlog" id="chatLog" aria-live="polite"><div class="message"><div class="msgavatar">K</div><div class="bubble">Welcome to Kur Hub. The visual workspace is ready. Select a model profile and send a message to test the chat flow. Real model responses require a compatible API configured on the server.</div></div></div>
-        <form class="composer" id="chatForm"><textarea id="prompt" placeholder="Ask a question, draft a plan, or test your assistant…" required></textarea><div class="composebottom"><small>Enter to send · Shift+Enter for a new line</small><button class="send" id="sendBtn" type="submit">Send message ↗</button></div></form>
-      </section>
-    </div>
-    <div class="rightstack">
-      <section class="panel"><div class="panelhead"><h2>System activity</h2><span>LIVE UI</span></div><div class="activity" id="activity"><div class="activityitem"><div class="activityicon">✓</div><div><strong>Workspace initialized</strong><small>Dashboard loaded in browser</small></div></div><div class="activityitem"><div class="activityicon">⌁</div><div><strong>Provider not configured</strong><small>Chat currently uses demo mode</small></div></div><div class="activityitem"><div class="activityicon">🔒</div><div><strong>Key-safe architecture</strong><small>API keys belong on the server</small></div></div></div></section>
-      <section class="panel"><div class="panelhead"><h2>Allowed source lists</h2><span id="sourceCount">LOADING</span></div>
-        <p style="font-size:11px;color:var(--muted);margin:-5px 0 12px">Kur only uses sources listed in its catalog. A catalog entry is not automatically an active connector.</p>
-        <select id="sourceCategory" aria-label="Source category" style="width:100%;border:1px solid var(--line);background:#0b1220;color:var(--text);border-radius:9px;padding:10px;margin-bottom:10px">
-          <option value="">All categories</option>
-        </select>
-        <div class="dictresults" id="sourceResults" aria-live="polite"></div>
-        <div class="settingrow"><div><strong>RSS collector</strong><small id="sourceSyncStatus">Checking configured feeds…</small></div><button class="button secondary" id="sourceSyncBtn" type="button">Sync</button></div>
-      </section>
-      <section class="panel"><div class="panelhead"><h2>Source Registry</h2><span id="registryCount">LOADING</span></div>
-        <p style="font-size:11px;color:var(--muted);margin:-5px 0 12px">Add a public HTTPS source for review. Fetching is available only after approval and activation.</p>
-        <form id="registryForm" style="display:grid;gap:8px;margin-bottom:12px">
-          <input id="registryName" placeholder="Source name" required maxlength="200">
-          <input id="registryUrl" type="url" placeholder="https://example.org/feed" required>
-          <input id="registryCategory" placeholder="Category (e.g. f1_football_news)" required maxlength="100">
-          <button class="button secondary" type="submit">Add source for review</button>
-        </form>
-        <div id="registryStatus" style="font-size:11px;color:var(--muted);margin-bottom:8px" aria-live="polite"></div>
-        <div class="dictresults" id="registryResults" aria-live="polite"></div>
-        <button class="button secondary" id="registryRefresh" type="button">Refresh registry</button>
-      </section>
-      <section class="panel"><div class="panelhead"><h2>Kur Dictionary</h2><span>LOCAL LEARNING</span></div>
-        <form class="dictionaryform" id="dictionaryForm">
-          <input id="dictWord" autocomplete="off" placeholder="Type a word or prefix: M → MA → MAK" required>
-          <input id="dictLanguage" value="mk" aria-label="Language code" placeholder="Language code (mk, en...)">
-          <button class="button" type="submit">Learn this word</button>
-        </form>
-        <div class="dictstats" id="dictStats">Loading local dictionary…</div>
-        <div class="dictresults" id="dictResults" aria-live="polite"></div>
-      </section>
-      <section class="panel"><div class="panelhead"><h2>Workspace controls</h2><span>LOCAL UI</span></div>
-        <div class="settingrow"><div><strong>Demo replies</strong><small>Respond without an API key</small></div><button class="toggle on" id="demoToggle" aria-label="Toggle demo replies"></button></div>
-        <div class="settingrow"><div><strong>Keep chat in browser</strong><small>No cloud history is stored</small></div><button class="toggle on" id="privacyToggle" aria-label="Toggle local session"></button></div>
-        <div class="settingrow"><div><strong>API health check</strong><small id="healthText">Not checked yet</small></div><button class="button secondary" id="healthBtn">Check</button></div>
-      </section>
-      <section class="panel"><div class="panelhead"><h2>Next build steps</h2><span>ROADMAP</span></div><div class="activity"><div class="activityitem"><div class="activityicon">01</div><div><strong>Connect a provider</strong><small>Configure endpoint, model, and secret key on server.</small></div></div><div class="activityitem"><div class="activityicon">02</div><div><strong>Validate model access</strong><small>Confirm the provider actually supports the chosen model.</small></div></div><div class="activityitem"><div class="activityicon">03</div><div><strong>Add comparison mode</strong><small>Send the same prompt to multiple authorized endpoints.</small></div></div></div></section>
-    </div>
-  </section>
-  <div class="footnote">KUR HUB · Early-stage starter. Muse Spark and Glimmer are selectable profile labels only until an authorized API endpoint is configured. This project does not copy private model weights or proprietary internals.</div>
-</main>
+:root{color-scheme:light;--bg:#fafaf9;--panel:#fff;--ink:#171717;--muted:#777;--line:#e7e5e4;--soft:#f1f0ee;--accent:#171717}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:960px;margin:auto;background:var(--bg);position:relative}
+header{height:62px;display:grid;grid-template-columns:56px 1fr 56px;align-items:center;padding:0 14px;border-bottom:1px solid var(--line);flex-shrink:0}
+.menu{border:0;background:transparent;font-size:25px;line-height:1;cursor:pointer;width:40px;height:40px;border-radius:50%}.menu:active{background:var(--soft)}
+.brand{text-align:center;font-weight:750;letter-spacing:.13em;font-size:15px}.right-space{width:40px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.messages{flex:1;overflow:auto;padding:24px 18px 20px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
+.empty{margin:auto;text-align:center;color:#a3a3a3;font-size:14px;letter-spacing:.02em}
+.msg{max-width:min(82%,680px);white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 15px;border-radius:17px;line-height:1.55}
+.msg.user{align-self:flex-end;background:#ecebe9;border-bottom-right-radius:5px}
+.msg.assistant{align-self:flex-start;background:transparent;padding-left:2px;padding-right:8px;max-width:92%}
+.msg .who{font-size:10px;color:#8a8986;letter-spacing:.08em;margin-bottom:5px}
+.composer{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);display:flex;align-items:flex-end;gap:10px;flex-shrink:0}
+.plus{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:transparent;font-size:29px;font-weight:300;cursor:pointer}
+textarea{resize:none;flex:1;min-height:42px;max-height:140px;border:1px solid var(--line);background:#fff;border-radius:22px;padding:11px 16px;font:inherit;outline:none;line-height:1.4}textarea:focus{border-color:#aaa}
+.send{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:#171717;color:white;font-size:21px;cursor:pointer}.send:disabled{opacity:.35;cursor:default}
+.panel{position:absolute;z-index:5;top:10px;left:12px;width:min(310px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 44px #00000012;padding:10px;display:none}.panel.open{display:block}
+.panel-head{font-size:11px;letter-spacing:.1em;color:#888;padding:8px 10px}.panel button{display:block;width:100%;text-align:left;padding:12px 10px;border:0;border-radius:9px;background:transparent;font:inherit;cursor:pointer}.panel button:hover{background:var(--soft)}.panel .saved{font-size:13px;color:#555;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.base{position:absolute;inset:0;background:var(--bg);z-index:4;display:none;flex-direction:column;padding:20px;gap:12px}.base.open{display:flex}.base-top{display:flex;align-items:center;justify-content:space-between}.base h2{font-size:18px;margin:0}.close{border:0;background:transparent;font-size:25px;cursor:pointer}.base-stat{padding:16px;border:1px solid var(--line);border-radius:14px;background:white}.base-stat strong{font-size:24px;display:block}.base-stat small{color:var(--muted)}.export{border:0;background:#171717;color:white;padding:14px 16px;border-radius:12px;font:inherit;cursor:pointer}.conversation-list{overflow:auto;display:flex;flex-direction:column;gap:6px}.conversation-list button{border:1px solid var(--line);border-radius:10px;padding:12px;background:white;text-align:left;font:inherit;cursor:pointer}.conversation-list small{display:block;color:#888;margin-top:4px}
+.notice{font-size:12px;color:#999;text-align:center;padding:0 16px 8px}
+#shot{display:none}
+@media(min-width:700px){body{padding:0 16px}.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}header{height:68px}.messages{padding:30px 34px}.composer{padding:14px 24px 18px}}
+</style></head>
+<body><div class="app">
+<header><button class="menu" id="menu" aria-label="Мени">☰</button><div class="brand">SKOLKA</div><div class="right-space"></div></header>
+<main><section class="messages" id="messages" aria-live="polite"><div class="empty" id="empty">Пиши порака</div></section>
+<div class="panel" id="panel"><div class="panel-head">SKOLKA</div><button id="openBase">BAZA</button><div class="saved">Зачувани разговори: <span id="savedCount">0</span></div></div>
+<section class="base" id="base"><div class="base-top"><h2>BAZA</h2><button class="close" id="closeBase" aria-label="Затвори">×</button></div><div class="base-stat"><strong>36 GB</strong><small>Цел на капацитетот на базата · реалниот простор зависи од серверот.</small></div><button class="export" id="export">СИМНИ ГИ МОИТЕ ДОКУМЕНТИ</button><div class="conversation-list" id="conversationList"></div></section></main>
+<div class="notice" id="status">SKOLKA META HERMETIK</div>
+<form class="composer" id="form"><button class="plus" type="button" id="plus" aria-label="Прикачи screenshot">+</button><input id="shot" type="file" accept="image/png,image/jpeg,image/webp"><textarea id="input" rows="1" placeholder="Пиши порака" aria-label="Пиши порака"></textarea><button class="send" id="send" aria-label="Испрати" type="submit">↑</button></form>
 </div>
-<div class="toast" id="toast"></div>
 <script>
-const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-let selectedModel='hub-demo',count=0,demoEnabled=true,privacyEnabled=true;
-const modelNames={'hub-demo':'Hub Assistant · Demo','muse-spark':'Muse Spark 1.3 · Not connected','glimmer':'Glimmer · Not connected','connected':'Connected API'};
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
-function addMessage(text,who='assistant'){const wrap=document.createElement('div');wrap.className='message '+(who==='user'?'user':'');const avatar=document.createElement('div');avatar.className='msgavatar';avatar.textContent=who==='user'?'Z':'K';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;wrap.append(avatar,bubble);$('#chatLog').append(wrap);$('#chatLog').scrollTop=$('#chatLog').scrollHeight}
-function demoReply(prompt){const p=prompt.toLowerCase();if(p.includes('hello')||p.includes('zdravo'))return 'Hello. Kur Hub is running in demo mode. Connect an authorized model endpoint to receive real model-generated answers.';if(p.includes('muse')||p.includes('glimmer'))return 'This is a model profile, not a live connection yet. To activate it, configure a compatible provider endpoint and credentials on the server, then verify that the provider grants access to that model.';if(p.includes('compare'))return 'Comparison mode is on the roadmap. The next step is to configure two or more authorized endpoints, send the same prompt to each, and show their responses side by side.';return 'I received your message: "'+prompt+'". The dashboard and chat flow are working, but this reply is generated locally as a demo—not by a live AI model. Configure OPENAI_API_KEY, OPENAI_BASE_URL, and OPENAI_MODEL on the server to enable real responses.'}
-async function sendPrompt(prompt){if(!prompt.trim())return;addMessage(prompt,'user');count++;$('#messageCount').textContent=count;$('#prompt').value='';$('#sendBtn').disabled=true;$('#sendBtn').textContent='Working…';try{let res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,model:selectedModel})});if(res.ok){let data=await res.json();if(data.reply){addMessage(data.reply);$('#connectionLabel').textContent='API connected';$('#apiState').textContent='Connected';$('#apiHint').textContent='Server returned a model response';return}}if(!demoEnabled){addMessage('No live API response. Check server configuration and provider access.');return}addMessage(demoReply(prompt))}catch(e){if(demoEnabled)addMessage(demoReply(prompt));else addMessage('No API server detected. Start the Node server and configure provider credentials to enable live responses.')}finally{$('#sendBtn').disabled=false;$('#sendBtn').textContent='Send message ↗'}}
-$('#chatForm').addEventListener('submit',e=>{e.preventDefault();sendPrompt($('#prompt').value)});$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chatForm').requestSubmit()}});
-$$('.model').forEach(btn=>btn.addEventListener('click',()=>{selectedModel=btn.dataset.model;$$('.model').forEach(b=>b.classList.toggle('selected',b===btn));$('#activeModelLabel').textContent=modelNames[selectedModel];toast('Selected '+modelNames[selectedModel])}));
-$$('.nav button').forEach(btn=>btn.addEventListener('click',()=>{ $$('.nav button').forEach(b=>b.classList.toggle('active',b===btn));const p=btn.dataset.page;$('#crumb').textContent=btn.textContent.trim();if(p==='chat')$('#chatPanel').scrollIntoView({behavior:'smooth',block:'center'});if(p==='models')$('#modelsPanel').scrollIntoView({behavior:'smooth',block:'center'});if(p==='memory')toast('Knowledge base is planned for the next build phase');if(p==='hub')window.scrollTo({top:0,behavior:'smooth'})}));
-async function loadSourceCatalog(){
-  const box=$('#sourceResults'), select=$('#sourceCategory');
-  try {
-    const response=await fetch('/api/sources/catalog');
-    if(!response.ok) throw new Error('Catalog request failed');
-    const catalog=await response.json();
-    const categories=catalog.categories||[];
-    $('#sourceCount').textContent=categories.reduce((n,c)=>n+(c.sources||[]).length,0)+' SOURCES';
-    select.replaceChildren(new Option('All categories',''));
-    categories.forEach(category=>select.add(new Option(category.title,category.id)));
-    function render(){
-      const chosen=select.value;
-      box.replaceChildren();
-      categories.filter(c=>!chosen||c.id===chosen).forEach(category=>{
-        const heading=document.createElement('div');heading.style.cssText='font-size:11px;font-weight:800;color:var(--cyan);margin:8px 0 4px';heading.textContent=category.title;box.append(heading);
-        (category.sources||[]).forEach(source=>{
-          const row=document.createElement('div');row.className='dictitem';
-          const info=document.createElement('div');info.style.cssText='min-width:0;overflow-wrap:anywhere';
-          const name=document.createElement('strong');name.textContent=source.name;name.style.display='block';
-          const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.url;link.style.cssText='display:block;color:var(--cyan);font-size:10px;overflow-wrap:anywhere';
-          info.append(name,link);
-          const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>window.open(source.url,'_blank','noopener,noreferrer'));
-          row.append(info,open);box.append(row);
-          if(source.note){const note=document.createElement('small');note.style.cssText='display:block;color:var(--muted);font-size:10px;padding:3px 8px 8px';note.textContent=source.note;box.append(note)}
-        });
-      });
-    }
-    select.addEventListener('change',render);
-    render();
-  } catch { $('#sourceCount').textContent='UNAVAILABLE';box.textContent='Start Kur server to load the source catalog.'; }
-}
-async function refreshSourceStatus(){
-  try{
-    const r=await fetch('/api/sources/status');const d=await r.json();
-    const allowed=(d.feeds||[]).filter(f=>f.allowed).length;
-    $('#sourceSyncStatus').textContent=allowed+' approved RSS feeds · '+(d.automatic_sync?'automatic every '+d.interval_hours+'h':'automatic sync disabled');
-  }catch{$('#sourceSyncStatus').textContent='RSS status unavailable';}
-}
-$('#sourceSyncBtn').addEventListener('click',async()=>{
-  const btn=$('#sourceSyncBtn'),status=$('#sourceSyncStatus');btn.disabled=true;btn.textContent='Syncing…';
-  try{
-    const r=await fetch('/api/sources/sync',{method:'POST'});const d=await r.json();
-    if(!r.ok)throw new Error(d.error||'Sync failed');
-    status.textContent=(d.results||[]).map(x=>x.status==='ok'?x.saved+' new from '+x.feed:x.feed+': '+(x.error||'error')).join(' · ')||'No feeds configured';
-    toast('RSS sync finished');
-  }catch(error){status.textContent=error.message||'RSS sync failed';}
-  finally{btn.disabled=false;btn.textContent='Sync';}
-});
-async function refreshRegistry(){
- const box=$('#registryResults'),status=$('#registryStatus');
- try{
-  const r=await fetch('/api/sources/registry?limit=50');const d=await r.json();if(!r.ok)throw new Error(d.error||'Registry unavailable');
-  $('#registryCount').textContent=(d.stats?.total||0)+' / 100000';
-  box.replaceChildren();
-  (d.entries||[]).forEach(entry=>{
-   const row=document.createElement('div');row.className='dictitem';
-   const info=document.createElement('div');info.style.cssText='min-width:0;overflow-wrap:anywhere;flex:1';
-   const name=document.createElement('strong');name.textContent=entry.name;name.style.display='block';
-   const url=document.createElement('small');url.textContent=entry.canonical_url;url.style.cssText='display:block;color:var(--muted);overflow-wrap:anywhere';
-   const state=document.createElement('small');state.textContent=entry.category+' · '+entry.status;state.style.cssText='display:block;color:var(--cyan)';
-   info.append(name,url,state);row.append(info);
-   if(entry.status==='pending_review'){
-    const approve=document.createElement('button');approve.type='button';approve.textContent='Approve';approve.addEventListener('click',()=>changeRegistryStatus(entry.id,'approved'));row.append(approve);
-   }else if(entry.status==='approved'){
-    const activate=document.createElement('button');activate.type='button';activate.textContent='Activate';activate.addEventListener('click',()=>changeRegistryStatus(entry.id,'active'));row.append(activate);
-   }else if(entry.status==='active'){
-    const fetchBtn=document.createElement('button');fetchBtn.type='button';fetchBtn.textContent='Fetch';fetchBtn.addEventListener('click',async()=>{
-     fetchBtn.disabled=true;fetchBtn.textContent='Fetching…';status.textContent='Fetching '+entry.name+'…';
-     try{const fr=await fetch('/api/sources/registry/'+encodeURIComponent(entry.id)+'/fetch',{method:'POST'});const fd=await fr.json();if(!fr.ok)throw new Error(fd.error||'Fetch failed');status.textContent='Saved '+fd.content_bytes+' bytes from '+fd.source_url+' · '+fd.verification_status;toast('Source content saved');}
-     catch(e){status.textContent=e.message||'Fetch failed';}finally{fetchBtn.disabled=false;fetchBtn.textContent='Fetch';}
-    });row.append(fetchBtn);
-   }
-   box.append(row);
-  });
-  if(!(d.entries||[]).length)box.textContent='No registered sources yet.';
- }catch(e){status.textContent=e.message||'Registry unavailable';}
-}
-async function changeRegistryStatus(id,status){
- const note=$('#registryStatus');note.textContent='Updating source…';
- try{const r=await fetch('/api/sources/registry/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Update failed');note.textContent='Source status: '+status;await refreshRegistry();}
- catch(e){note.textContent=e.message||'Status update failed';}
-}
-$('#registryForm').addEventListener('submit',async e=>{
- e.preventDefault();const note=$('#registryStatus');
- const payload={name:$('#registryName').value.trim(),canonical_url:$('#registryUrl').value.trim(),category:$('#registryCategory').value.trim()};
- try{const r=await fetch('/api/sources/registry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not add source');note.textContent=d.duplicate?'Source already exists.': 'Added for review: '+d.entry.name;$('#registryName').value='';$('#registryUrl').value='';await refreshRegistry();}
- catch(e){note.textContent=e.message||'Could not add source';}
-});
-$('#registryRefresh').addEventListener('click',refreshRegistry);
-loadSourceCatalog();refreshSourceStatus();refreshRegistry();
-const dictInput=$('#dictWord');
-async function searchDictionary(){
-  const q=dictInput.value;
-  try {
-    const r=await fetch('/api/dictionary/search?q='+encodeURIComponent(q)+'&limit=12');
-    const d=await r.json();
-    const box=$('#dictResults'); box.replaceChildren();
-    (d.results||[]).forEach(entry=>{
-      const row=document.createElement('div'); row.className='dictitem';
-      const label=document.createElement('span'); label.textContent=entry.word+' · '+entry.count;
-      const use=document.createElement('button'); use.type='button'; use.textContent='Use'; use.addEventListener('click',()=>{dictInput.value=entry.word;});
-      row.append(label,use); box.append(row);
-    });
-  } catch { $('#dictResults').textContent='Start the Kur server to use local dictionary search.'; }
-}
-dictInput.addEventListener('input',searchDictionary);
-$('#dictionaryForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const word=dictInput.value.trim(); if(!word)return;
-  try {
-    const r=await fetch('/api/dictionary/learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({word,language:$('#dictLanguage').value||'und'})});
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.error||'Could not save word');
-    $('#dictStats').textContent='Saved · '+d.stats.words+' words · '+d.stats.tokenUnits+' token units';
-    toast('Saved to Kur dictionary');
-    await searchDictionary();
-  } catch(error) { toast(error.message||'Dictionary unavailable'); }
-});
-async function refreshDictionaryStats(){
-  try { const r=await fetch('/api/dictionary/status'); const d=await r.json(); $('#dictStats').textContent=d.words+' words · '+d.tokenUnits+' token units'; }
-  catch { $('#dictStats').textContent='Start the Kur server to enable dictionary'; }
-}
-refreshDictionaryStats(); searchDictionary();
-$('#clearBtn').addEventListener('click',()=>{$('#chatLog').replaceChildren();count=0;$('#messageCount').textContent='0';addMessage('New session started. Send a message when ready.');toast('New session started')});
-$('#demoToggle').addEventListener('click',e=>{demoEnabled=!demoEnabled;e.currentTarget.classList.toggle('on',demoEnabled);toast('Demo replies '+(demoEnabled?'enabled':'disabled'))});
-$('#privacyToggle').addEventListener('click',e=>{privacyEnabled=!privacyEnabled;e.currentTarget.classList.toggle('on',privacyEnabled);toast(privacyEnabled?'Browser session mode enabled':'Note: this prototype does not persist chat history')});
-$('#healthBtn').addEventListener('click',async()=>{const t=$('#healthText');t.textContent='Checking…';try{const r=await fetch('/api/health');const d=await r.json();t.textContent=d.configured?'Connected':'Server ready; provider not configured';$('#apiState').textContent=d.configured?'Connected':'Not set';$('#apiHint').textContent=d.model||'Add server environment variables';$('#connectionLabel').textContent=d.configured?'API ready':'Demo mode';toast(d.configured?'API server is configured':'Server found, but provider credentials are not configured')}catch(e){t.textContent='Server not detected';toast('Start the backend to check provider status')}});
-</script>
-</body></html>
+const $=id=>document.getElementById(id);let chats=JSON.parse(localStorage.getItem('skolka.chats')||'[]');let current=Date.now().toString();let messages=[];let screenshot=null;
+function persist(){const idx=chats.findIndex(c=>c.id===current);const item={id:current,title:(messages.find(m=>m.role==='user')?.content||'Нов разговор').slice(0,48),updated:new Date().toISOString(),messages};if(idx>=0)chats[idx]=item;else chats.unshift(item);localStorage.setItem('skolka.chats',JSON.stringify(chats));$('savedCount').textContent=chats.length;renderList()}
+function renderList(){$('conversationList').innerHTML='';chats.forEach(c=>{const b=document.createElement('button');b.textContent=c.title||'Разговор';const small=document.createElement('small');small.textContent=new Date(c.updated).toLocaleString();b.appendChild(small);b.onclick=()=>{current=c.id;messages=c.messages||[];render();$('base').classList.remove('open')};$('conversationList').appendChild(b)})}
+function render(){const area=$('messages');area.innerHTML='';if(!messages.length){const e=document.createElement('div');e.className='empty';e.textContent='Пиши порака';area.appendChild(e);return}messages.forEach(m=>{const el=document.createElement('div');el.className='msg '+m.role; if(m.role==='assistant'){const who=document.createElement('div');who.className='who';who.textContent='SKOLKA';el.appendChild(who)}const body=document.createElement('div');body.textContent=m.content;el.appendChild(body);area.appendChild(el)});area.scrollTop=area.scrollHeight}
+function add(role,content){messages.push({role,content});render();persist()}
+$('menu').onclick=()=>{$('panel').classList.toggle('open')};$('openBase').onclick=()=>{$('panel').classList.remove('open');$('base').classList.add('open');renderList()};$('closeBase').onclick=()=>$('base').classList.remove('open');
+$('plus').onclick=()=>$('shot').click();$('shot').onchange=()=>{const f=$('shot').files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)){ $('status').textContent='Дозволен е само screenshot (PNG/JPG/WEBP).';return}if(f.size>8*1024*1024){$('status').textContent='Screenshot е преголем (максимум 8 MB).';return}screenshot=f;$('status').textContent='Screenshot подготвен: '+f.name};
+$('input').addEventListener('input',()=>{const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';$('send').disabled=!t.value.trim()&&!screenshot});
+$('form').onsubmit=async e=>{e.preventDefault();const text=$('input').value.trim();if(!text&&!screenshot)return;const content=text+(screenshot?'\n[Прикачен screenshot: '+screenshot.name+']':'');add('user',content);$('input').value='';$('input').style.height='auto';$('send').disabled=true;const file=screenshot;screenshot=null;$('shot').value='';$('status').textContent='Се обработува…';try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messages.map(m=>({role:m.role,content:m.content}))})});if(!r.ok)throw new Error('API '+r.status);const data=await r.json();add('assistant',data.reply||'Нема одговор од моделот.');$('status').textContent='SKOLKA META HERMETIK'}catch(err){add('assistant','Чатот е подготвен, но AI-серверот не е поврзан. За вистински одговори постави OPENAI_API_KEY на серверот и стартувај ја апликацијата. Разговорот е зачуван локално на овој уред.');$('status').textContent='AI-серверот не е поврзан'}};
+$('export').onclick=()=>{const text=chats.map(c=>'РАЗГОВОР: '+c.title+'\nДАТУМ: '+c.updated+'\n\n'+(c.messages||[]).map(m=>(m.role==='user'?'ТИ':'SKOLKA')+':\n'+m.content).join('\n\n')+'\n\n'+'—'.repeat(30)).join('\n\n');const blob=new Blob([text||'Нема зачувани разговори.'],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='moite-dokumenti.txt';a.click();URL.revokeObjectURL(a.href)};
+$('send').disabled=true;$('savedCount').textContent=chats.length;renderList();
+</script></body></html>
