@@ -8,6 +8,7 @@ import { KurTokenizer } from "./agent/kur-tokenizer.mjs";
 import { sourceStatus, syncSources } from "./agent/kur-sources.mjs";
 import { KurSourceRegistry } from "./agent/kur-source-registry.mjs";
 import { fetchRegisteredSource } from "./agent/kur-source-fetcher.mjs";
+import { KurAutoUpgradeWorker } from "./agent/kur-auto-upgrade.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -18,6 +19,7 @@ const MODEL = process.env.OPENAI_MODEL || "";
 const MAX_BODY = 64 * 1024;
 const dictionary = new KurTokenizer(process.env.KUR_DICTIONARY_PATH || "./data/kur-dictionary.json");
 const sourceRegistry = new KurSourceRegistry();
+const autoUpgrade = new KurAutoUpgradeWorker();
 let registryReady;
 function getSourceRegistry() {
   if (!registryReady) registryReady = sourceRegistry.load();
@@ -172,6 +174,19 @@ const server = http.createServer(async (req, res) => {
       return json(res, 400, { error: error.message || "Could not learn word" });
     }
   }
+  if (req.method === "GET" && url.pathname === "/api/auto-upgrade/status") {
+    return json(res, 200, autoUpgrade.status());
+  }
+  if (req.method === "POST" && url.pathname === "/api/auto-upgrade/run") {
+    const result = await autoUpgrade.runOnce();
+    return json(res, result.error ? 503 : 200, result);
+  }
+  if (req.method === "POST" && url.pathname === "/api/auto-upgrade/start") {
+    return json(res, 200, autoUpgrade.start());
+  }
+  if (req.method === "POST" && url.pathname === "/api/auto-upgrade/stop") {
+    return json(res, 200, autoUpgrade.stop());
+  }
   if (req.method === "GET" && url.pathname === "/api/database/status") {
     try { return json(res, 200, await getDatabaseStatus()); }
     catch { return json(res, 500, { error: "Could not read database status" }); }
@@ -273,6 +288,9 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("Not found");
 });
+if (process.env.KUR_AUTO_UPGRADE === "1") {
+  autoUpgrade.start({ runImmediately: true });
+}
 if (process.env.KUR_SOURCE_SYNC !== "0") {
   const sync = () => syncSources().then(result => console.log("Kur source sync:", JSON.stringify(result.results))).catch(error => console.error("Kur source sync failed:", error.message));
   setTimeout(sync, 5000).unref();
