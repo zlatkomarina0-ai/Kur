@@ -60,6 +60,38 @@ Optional local settings:
 
 The policy for the 24/7 autonomous improvement loop and the private Regrut Centar is maintained in [`config/kur-auto-upgrade-policy.json`](./config/kur-auto-upgrade-policy.json). The current worker generates reviewable proposals using the configured local model and stores them in the existing database. It rotates its objective across database integrity, knowledge retrieval, source ingestion, model orchestration, and regression-test coverage. Authorized external model API connectors, isolated patch/test/rollback, and measured evaluation remain future stages. These are not claims that 100,000 firms or models are already connected. Automatic code application and model-weight changes remain disabled until a safe, tested pipeline exists.
 
+## Google Gmail and Drive connection
+
+Kur now includes a **read-only Google OAuth connector**. It can import recent Gmail messages and selected text-based Google Drive files into Kur's existing local database as `external_knowledge` records. Imported data is marked `unverified`; importing it does not train or change model weights. The connector does not send emails, edit Drive files, or delete Google content.
+
+### Configure Google OAuth
+
+1. In Google Cloud Console, create/select a project and enable the Gmail API and Google Drive API.
+2. Configure the OAuth consent screen and add your Google account as a test user if the app is in testing mode.
+3. Create an OAuth client of type **Web application**. Add this authorized redirect URI exactly: `http://127.0.0.1:3000/api/google/callback`.
+4. Set these environment variables in the terminal used to start Kur. Do not put credentials in Git:
+   - `KUR_GOOGLE_CLIENT_ID` — OAuth client ID.
+   - `KUR_GOOGLE_CLIENT_SECRET` — OAuth client secret.
+   - `KUR_GOOGLE_REDIRECT_URI=http://127.0.0.1:3000/api/google/callback`
+   - `KUR_TOKEN_ENCRYPTION_KEY` — a fresh base64-encoded 32-byte key (generate with `openssl rand -base64 32`).
+5. Start Kur bound to localhost. Open `GET /api/google/connect` and visit the returned `auth_url` in your browser; approve read-only Gmail and Drive access.
+
+### Endpoints
+
+- `GET /api/google/status` — connector configuration and connection status.
+- `GET /api/google/connect` — returns a Google OAuth authorization URL.
+- `GET /api/google/callback` — OAuth callback.
+- `POST /api/google/sync` — import up to 25 messages from `newer_than:7d` and up to 25 supported text/Google Docs/Sheets files by default. Optional JSON: `{"max_emails":25,"max_drive_files":25,"gmail_query":"newer_than:7d"}`.
+- `POST /api/google/disconnect` — revoke the current access token when possible and delete Kur's local encrypted token file.
+
+Refresh tokens are encrypted with AES-256-GCM and saved locally in `data/google-oauth.enc.json` (file mode 0600 where supported). Back up the encryption key separately; if it is lost, Kur cannot decrypt the saved token file. Keep the server on localhost and never expose these endpoints to the public internet without authentication and CSRF/access controls. OAuth consent and API availability depend on Google's current project configuration and policies. The initial connector is manually triggered; it does not yet use Gmail/Drive push notifications or continuous background sync.
+
+Only supported text files, Google Docs, and Google Sheets are imported in this initial version. Other formats are skipped/not imported. Syncing can store sensitive email/document content locally, so connect only an account you control, review the selected scopes, and use the disconnect/Google Account permissions controls when finished.
+
+## Android device activity (excluding calls)
+
+Kur's web server cannot inspect Android app activity on its own. The native companion app is a separate future milestone. The proposed opt-in design covers selected-app notifications, app usage duration, and files/text the user deliberately shares to Kur, while excluding calls, call logs, microphones, keystrokes, passwords, and hidden screen capture. See [the Android companion roadmap](./docs/android-companion-roadmap.md). These device features are **not implemented yet**.
+
 ## Important limitations
 
 - The model file is not included in this Git repository; download it separately from the official model repository.
