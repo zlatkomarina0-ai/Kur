@@ -55,6 +55,11 @@ Optional local settings:
 - Keeps candidate lessons marked **unverified**. Saving a lesson does not prove it is correct.
 - New tools are saved as proposals with purpose, implementation, and test ideas. Kur does not execute arbitrary model-generated code. A later self-upgrade stage must add sandboxed tests, versioning, and rollback before activating generated tools.
 
+
+### Auto-upgrade and Regrut Centar roadmap
+
+The policy for the 24/7 autonomous improvement loop and the private Regrut Centar is maintained in [`config/kur-auto-upgrade-policy.json`](./config/kur-auto-upgrade-policy.json). The current worker generates reviewable proposals using the configured local model and stores them in the existing database. The policy also defines the next stages: rotating improvement objectives, authorized model API connectors, isolated patch/test/rollback, and measured evaluation. These future stages are roadmap items, not claims that 100,000 firms or models are already connected. Automatic code application and model-weight changes remain disabled until a safe, tested pipeline exists.
+
 ## Important limitations
 
 - The model file is not included in this Git repository; download it separately from the official model repository.
