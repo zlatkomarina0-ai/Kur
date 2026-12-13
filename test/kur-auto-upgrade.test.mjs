@@ -14,6 +14,7 @@ test("auto-upgrade stores a proposal for review and never auto-applies code", as
       intervalMs: 1,
       runCycle: async prompt => {
         assert.match(prompt, /Do not claim you changed code/);
+        assert.match(prompt, /Current objective: database_integrity/);
         return { reply: "Objective: improve retrieval. Diagnosis: missing coverage. Proposed change: add a regression test. Tests: verify provenance. Risks: low. Success: test passes.", model: "fixture-model" };
       }
     });
@@ -25,6 +26,7 @@ test("auto-upgrade stores a proposal for review and never auto-applies code", as
     const rows = (await readFile(path.join(dataDir, "kur-records.jsonl"), "utf8")).trim().split("\n").map(JSON.parse);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].type, "auto_upgrade_proposal");
+    assert.equal(rows[0].objective, "database_integrity");
     assert.equal(rows[0].status, "needs_review");
     assert.equal(rows[0].auto_applied, false);
     assert.equal(rows[0].verification_status, "unverified");
