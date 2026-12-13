@@ -25,6 +25,7 @@ test("end-to-end source registry -> approved fetch -> database -> knowledge sear
         canonical_url: "https://nodejs.org/en/docs/",
         category: "technical_docs"
       });
+      const initialStatus = added.entry.status;
       const rejectedEarlyFetch = await fetchRegisteredSource(added.entry, {
         allowedHosts: ["nodejs.org"],
         lookup: async () => [{ address: "93.184.216.34", family: 4 }],
@@ -45,7 +46,7 @@ test("end-to-end source registry -> approved fetch -> database -> knowledge sear
       const record = await fetchRegisteredSource(active, options);
       const saved = await saveRecord(record);
       const found = await searchKnowledge("unique integration phrase");
-      process.stdout.write(JSON.stringify({ added, rejectedEarlyFetch, active, record, saved, found }));
+      process.stdout.write(JSON.stringify({ added: { created: added.created, initialStatus }, rejectedEarlyFetch, active, record, saved, found }));
     `;
     const { stdout } = await execFileAsync(
       process.execPath,
@@ -59,7 +60,7 @@ test("end-to-end source registry -> approved fetch -> database -> knowledge sear
 
     const result = JSON.parse(stdout);
     assert.equal(result.added.created, true);
-    assert.equal(result.added.entry.status, "pending_review");
+    assert.equal(result.added.initialStatus, "pending_review");
     assert.equal(result.rejectedEarlyFetch, true, "unapproved sources must not be fetched");
     assert.equal(result.active.status, "active");
     assert.equal(result.saved.saved, true);
