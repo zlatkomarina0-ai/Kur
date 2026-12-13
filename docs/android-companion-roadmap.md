@@ -10,6 +10,12 @@ Kur's Node.js web dashboard cannot inspect Android app usage or notifications by
 - Selected-file import: user picks files/folders through Android's system document picker.
 - Local activity journal: timestamped, user-visible summaries stored in Kur's local database after the user enables each feature.
 
+## Explicitly blocked apps
+
+- **Moj DDV** is on the denylist by default: Kur must not read its notifications or content, import its data, or record its app-usage activity.
+- A denylist rule always overrides any general allowlist or monitoring setting. The user must be able to add other apps to this list; blocked apps must not be monitored unless the user deliberately changes the setting.
+- App matching should use the verified Android package ID where available, not just the displayed label. The exact Moj DDV package ID must be confirmed on the device before enforcing package-level blocking.
+
 ## Never collect by default
 
 - Phone calls, call history, microphone/audio, SMS, passwords, keystrokes, full-screen recording, or hidden background screenshots.
