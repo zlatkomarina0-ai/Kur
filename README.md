@@ -169,3 +169,8 @@ The registry fetch endpoint is manual and only accepts entries whose status is `
 Fetched content is stored as an `external_knowledge` record in the local JSONL database with its source URL, retrieval timestamp, byte count, SHA-256 digest, and `verification_status: unverified`. A successful fetch does not mean the content is fact-checked or trusted, and the fetcher does not execute retrieved content.
 
 By default, fetches are restricted to `nodejs.org` and `github.blog`. Set `KUR_FETCH_ALLOWED_HOSTS` to a comma-separated list of additional hostnames only after reviewing them. Requests use HTTPS, reject redirects, cap responses at 1 MiB and time out after 8 seconds (maximum 15 seconds). Before requesting a source, the fetcher resolves its hostname and rejects DNS results containing non-public or invalid IP addresses. This is defense in depth, not a complete DNS-rebinding defense: the DNS preflight is not pinned to the connection used by the HTTP client. Only text/HTML/XML/RSS/Atom/JSON content types are accepted. Keep the server bound to localhost unless authentication and access controls are configured; the registry API is not an internet-facing service.
+
+
+## Copilot Auto Cloud Agent roadmap
+
+The planned three-device workflow, QR pairing security, five-profile receipt tracking, and quarterly reporting are documented in [docs/copilot-auto-cloud-agent.md](docs/copilot-auto-cloud-agent.md). These features are a roadmap, not a claim that QR pairing, camera scanning, or cross-device sync is already implemented.
