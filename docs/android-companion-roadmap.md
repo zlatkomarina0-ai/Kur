@@ -16,13 +16,13 @@ Kur's Node.js web dashboard cannot inspect Android app usage or notifications by
 - A denylist rule always overrides any general allowlist or monitoring setting. The user must be able to add other apps to this list; blocked apps must not be monitored unless the user deliberately changes the setting.
 - App matching should use the verified Android package ID where available, not just the displayed label. The exact Moj DDV package ID must be confirmed on the device before enforcing package-level blocking.
 
-## Receipt scanner (planned; not implemented yet)
+## Fiscal receipt code scanner (planned; not implemented yet)
 
-- Provide a user-invoked scan for a receipt image or PDF selected from the phone, gallery, share sheet, or file picker. Extract merchant, date, total, currency, tax/VAT fields, and receipt number when legible; preserve the original file only if the user opts in.
-- Kur may discover receipt-related pages on public websites only through approved source discovery and normal HTTPS requests. It must not crawl private accounts, bypass login/CAPTCHA/paywalls, defeat anti-bot controls, or collect other people's receipts or personal data.
-- A discovered site is a candidate, not permission to fetch it. Require review/approval, enforce the source registry allowlist, publisher terms, rate limits, size/time limits, and provenance. Do not download or process a batch of receipts until the user has selected an authorized source and scope.
-- Deduplicate by content hash, keep extracted fields linked to source and retrieval time, mark OCR/extracted data as unverified, and show low-confidence fields for user confirmation. Do not submit tax claims or log into Moj DDV.
-- Add a denylist check before every app/file/notification ingestion path. Moj DDV remains excluded from app monitoring; a receipt that the user explicitly selects and shares is a separate, user-authorized input.
+- Keep the first version simple: scan and decode the QR code or barcode printed on a fiscal receipt. Do not require OCR of the whole receipt or collect every line item.
+- Save the decoded code, scan timestamp, and optional user-provided note in Kur's local database. Avoid storing a receipt photo unless the user explicitly opts in. Deduplicate repeated scans by normalized code/hash.
+- If a code points to a public receipt-verification URL, open or fetch it only through approved HTTPS source rules and only where the service permits it. A code alone does not guarantee that receipt details are publicly available or that the code can be validated offline.
+- Do not log into Moj DDV, submit tax claims, bypass access controls, or collect receipts from other people's accounts. Moj DDV remains excluded from app monitoring; scanning a code the user deliberately presents is a separate, user-authorized action.
+- If a receipt has no QR code/barcode or the code is unreadable, report that rather than silently falling back to full-receipt OCR.
 
 ## Never collect by default
 
