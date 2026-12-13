@@ -58,7 +58,7 @@ Optional local settings:
 
 ### Auto-upgrade and Regrut Centar roadmap
 
-The policy for the 24/7 autonomous improvement loop and the private Regrut Centar is maintained in [`config/kur-auto-upgrade-policy.json`](./config/kur-auto-upgrade-policy.json). The current worker generates reviewable proposals using the configured local model and stores them in the existing database. The policy also defines the next stages: rotating improvement objectives, authorized model API connectors, isolated patch/test/rollback, and measured evaluation. These future stages are roadmap items, not claims that 100,000 firms or models are already connected. Automatic code application and model-weight changes remain disabled until a safe, tested pipeline exists.
+The policy for the 24/7 autonomous improvement loop and the private Regrut Centar is maintained in [`config/kur-auto-upgrade-policy.json`](./config/kur-auto-upgrade-policy.json). The current worker generates reviewable proposals using the configured local model and stores them in the existing database. It rotates its objective across database integrity, knowledge retrieval, source ingestion, model orchestration, and regression-test coverage. Authorized external model API connectors, isolated patch/test/rollback, and measured evaluation remain future stages. These are not claims that 100,000 firms or models are already connected. Automatic code application and model-weight changes remain disabled until a safe, tested pipeline exists.
 
 ## Important limitations
 
