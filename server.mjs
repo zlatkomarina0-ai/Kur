@@ -9,6 +9,7 @@ import { sourceStatus, syncSources } from "./agent/kur-sources.mjs";
 import { KurSourceRegistry } from "./agent/kur-source-registry.mjs";
 import { fetchRegisteredSource } from "./agent/kur-source-fetcher.mjs";
 import { KurAutoUpgradeWorker } from "./agent/kur-auto-upgrade.mjs";
+import { googleConnectionStatus, createGoogleAuthUrl, completeGoogleOAuth, syncGoogleSources, disconnectGoogle } from "./agent/kur-google-connector.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -173,6 +174,45 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return json(res, 400, { error: error.message || "Could not learn word" });
     }
+  }
+  if (req.method === "GET" && url.pathname === "/api/google/status") {
+    return json(res, 200, await googleConnectionStatus());
+  }
+  if (req.method === "GET" && url.pathname === "/api/google/connect") {
+    try { return json(res, 200, { auth_url: createGoogleAuthUrl(), scopes: ["gmail.readonly", "drive.readonly"], permissions: "read-only" }); }
+    catch (error) { return json(res, 503, { error: error.message, code: error.code || "KUR_GOOGLE_CONNECT_ERROR" }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/google/callback") {
+    const code = url.searchParams.get("code") || "";
+    const state = url.searchParams.get("state") || "";
+    if (url.searchParams.has("error")) return json(res, 400, { error: "Google authorization was cancelled or denied." });
+    if (!code || !state) return json(res, 400, { error: "Google OAuth callback is missing code or state." });
+    try {
+      await completeGoogleOAuth({ code, state });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end("<!doctype html><meta charset=\"utf-8\"><title>Kur Google connection</title><h1>Google connected</h1><p>Read-only Gmail and Drive access is connected. You can close this tab and return to Kur.</p>");
+    } catch (error) {
+      return json(res, 400, { error: process.env.KUR_DEBUG === "1" ? error.message : "Google authorization could not be completed. Check OAuth configuration and try again." });
+    }
+  }
+  if (req.method === "POST" && url.pathname === "/api/google/sync") {
+    try {
+      const status = await googleConnectionStatus();
+      if (!status.connected) return json(res, 409, { error: "Google is not connected. Use GET /api/google/connect first." });
+      const body = await readBody(req).catch(() => ({}));
+      const result = await syncGoogleSources({
+        maxEmails: body.max_emails,
+        maxDriveFiles: body.max_drive_files,
+        query: typeof body.gmail_query === "string" ? body.gmail_query : "newer_than:7d"
+      });
+      return json(res, 200, result);
+    } catch (error) {
+      return json(res, 502, { error: process.env.KUR_DEBUG === "1" ? error.message : "Google sync failed. Check connection, API enablement, and Google permissions." });
+    }
+  }
+  if (req.method === "POST" && url.pathname === "/api/google/disconnect") {
+    try { return json(res, 200, await disconnectGoogle()); }
+    catch { return json(res, 500, { error: "Could not disconnect Google tokens." }); }
   }
   if (req.method === "GET" && url.pathname === "/api/auto-upgrade/status") {
     return json(res, 200, autoUpgrade.status());
